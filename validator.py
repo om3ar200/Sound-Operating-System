@@ -438,3 +438,26 @@ def validate_bash(command: str) -> bool:
             restores += 1
 
     return deletes <= 1 and transfers <= 1 and restores <= 1 and not (restores and deletes)  # «استرجع» لوحده: مع rm يرجّع اللي لسه ماسحه
+
+from pathlib import Path
+
+SAFE_PROJECTS_ROOT = (Path.home() / "SoundOS_Projects").resolve()
+ALLOWED_CODE_EXTS = {".html", ".css", ".js", ".py", ".json", ".md", ".txt"}
+
+def validate_project_payload(data: dict) -> tuple[bool, str]:
+    project_name = data.get("project_name", "").strip()
+    files = data.get("files", [])
+    if not project_name or "/" in project_name or ".." in project_name:
+        return False, "اسم المشروع غير صالح"
+    if not files or len(files) > 10:
+        return False, "عدد الملفات غير مسموح"
+
+    project_dir = (SAFE_PROJECTS_ROOT / project_name).resolve()
+    if SAFE_PROJECTS_ROOT not in project_dir.parents:
+        return False, "مسار المشروع خارج المجلد الآمن"
+
+    for f in files:
+        rel = Path(f.get("path", ""))
+        if rel.is_absolute() or ".." in rel.parts or rel.suffix.lower() not in ALLOWED_CODE_EXTS:
+            return False, f"ملف أو امتداد غير مسموح: {rel}"
+    return True, "ok"
