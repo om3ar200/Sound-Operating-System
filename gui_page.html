@@ -1,0 +1,1171 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sound OS</title>
+<style>
+/* ── ألوان: خلفيات هادئة بدرجات متقاربة، ولون واحد للتأكيد (تيل) لا يظهر إلا في الزر الرئيسي والتبويب النشط ── */
+:root{
+  --bg:#0d1218; --side:#0a0e13; --card:#141b24; --card2:#1b2430; --well:#0a0f15;
+  --line:#243040; --line2:#33425a;
+  --txt:#e5eaf1; --mut:#8a99ad;
+  --acc:#46c9ae; --acc-ink:#06241e;
+  --ok:#3ecf8e; --warn:#f0b84a; --bad:#ef6f6c; --blue:#6ca8f5;
+  --ui:"Noto Sans Arabic UI","Noto Sans Arabic","Segoe UI","DejaVu Sans",system-ui,sans-serif;
+  --mono:"JetBrains Mono","Cascadia Mono",ui-monospace,Menlo,"DejaVu Sans Mono",monospace;
+}
+*{box-sizing:border-box}
+html{color-scheme:dark}
+body{margin:0;background:var(--bg);color:var(--txt);font:15px/1.65 var(--ui)}
+.hidden{display:none!important}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+
+/* ── الشريط العلوي: الهوية + المهمة الشغّالة + إغلاق ── */
+.top{background:var(--side);border-bottom:1px solid var(--line)}
+.top-in,.strip-in,.shell,#logbox{max-width:1240px;margin:0 auto}
+.top-in{display:flex;align-items:center;flex-wrap:wrap;gap:8px 14px;padding:12px 24px}
+.brand{font-size:19px;font-weight:700;min-width:0;max-width:100%}
+.brand small{font:12px var(--mono);color:var(--mut);font-weight:400;margin-inline-start:12px;direction:ltr;display:inline-block;max-width:46vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:bottom}
+.grow{flex:1}
+
+/* ── شريط النظام: حالة المساعد التلقائي ومفتاح الشرح الصوتي ── */
+.strip{border-bottom:1px solid var(--line)}
+.strip-in{display:flex;align-items:center;flex-wrap:wrap;gap:10px 24px;padding:9px 24px}
+.group{display:flex;align-items:center;gap:10px}
+.group>.lbl{color:var(--mut);font-size:13.5px}
+.vr{width:1px;height:22px;background:var(--line)}
+
+/* ── الهيكل: قائمة جانبية + المحتوى ── */
+.shell{display:grid;grid-template-columns:190px minmax(0,1fr);gap:28px;align-items:start;padding:22px 24px}
+nav{display:flex;flex-direction:column;gap:2px}
+nav button{display:flex;align-items:center;position:relative;width:100%;text-align:start;border:0;border-radius:8px;background:none;color:var(--mut);padding:9px 14px}
+nav button:hover{background:var(--card);color:var(--txt)}
+nav button.on{background:var(--card);color:var(--txt);font-weight:600}
+nav button.on::before{content:"";position:absolute;inset-block:9px;inset-inline-start:0;width:3px;border-radius:2px;background:var(--acc)}
+nav button.run::after{content:"";width:8px;height:8px;border-radius:50%;background:var(--acc);margin-inline-start:auto;animation:pulse 1.4s infinite}
+.tab{display:none}.tab.on{display:block}
+
+/* ── البطاقات: العنوان بما تفعله البطاقة، والأمر الحقيقي بجانبه صغيراً ── */
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px 20px;margin-bottom:16px}
+.card-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.card h3{margin:0;font-size:15.5px;font-weight:600}
+.cmd{direction:ltr;font:12.5px var(--mono);color:var(--mut);background:var(--well);border:1px solid var(--line);border-radius:6px;padding:1px 9px}
+.split{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:16px;align-items:start}
+.split>div>.card:last-child{margin-bottom:0}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}
+.grid2>.card{margin-bottom:0}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.field{display:flex;gap:10px 14px;align-items:center;flex-wrap:wrap}
+.field+.field{margin-top:14px}
+.lbl{color:var(--mut);font-size:13.5px}
+.note{margin:12px 0 0}
+.hint{color:var(--mut);font-size:13px;direction:ltr;text-align:right;font-family:var(--mono)}
+.hint.ar{direction:rtl;text-align:right;font-family:inherit;font-size:13.5px}
+
+/* ── الأزرار والمدخلات ── */
+button{font:inherit;cursor:pointer;min-height:36px;padding:0 15px;border-radius:8px;border:1px solid var(--line2);background:var(--card2);color:var(--txt)}
+button:hover:not(:disabled){background:#222e3d;border-color:#41536e}
+button:disabled{opacity:.4;cursor:not-allowed}
+button.primary{background:var(--acc);border-color:var(--acc);color:var(--acc-ink);font-weight:600}
+button.primary:hover:not(:disabled){background:#5bd6bc;border-color:#5bd6bc}
+button.danger{background:rgba(239,111,108,.12);border-color:rgba(239,111,108,.45);color:#ff9d9a}
+button.danger:hover:not(:disabled){background:rgba(239,111,108,.22);border-color:rgba(239,111,108,.7)}
+button.ghost{background:none;border-color:var(--line)}
+button.small{min-height:28px;padding:0 11px;font-size:13.5px}
+input[type=text],input[type=number],textarea{background:var(--well);border:1px solid var(--line);color:var(--txt);border-radius:8px;padding:7px 11px;font:inherit;min-width:0}
+input[type=text]:focus,input[type=number]:focus{border-color:var(--acc);outline:none}
+input[type=number]{width:68px;padding:3px 8px;text-align:center;font-family:var(--mono)}
+input[type=text]{flex:1;min-width:180px}
+input[type=checkbox],input[type=radio]{accent-color:var(--acc)}
+label.chk{display:inline-flex;align-items:center;gap:8px;color:var(--mut);cursor:pointer}
+label.opt{flex-wrap:wrap}
+/* اختيار طريقة التكلم: أزرار متجاورة بدل ثلاث دوائر متفرقة */
+.seg{display:inline-flex;flex-wrap:wrap;gap:2px;padding:3px;background:var(--well);border:1px solid var(--line);border-radius:10px}
+.seg label{position:relative;cursor:pointer}
+.seg input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.seg span{display:block;padding:5px 14px;border-radius:7px;color:var(--mut);font-size:14px}
+.seg input:checked+span{background:var(--card2);color:var(--txt);box-shadow:0 0 0 1px var(--line2)}
+.seg input:focus-visible+span{outline:2px solid var(--acc)}
+/* مفتاح تشغيل/إيقاف */
+.switch{display:inline-flex;align-items:center;gap:10px;min-height:30px;padding:0;border:0;background:none;color:var(--txt)}
+.switch:hover:not(:disabled){background:none}
+.switch .track{position:relative;width:34px;height:20px;border-radius:99px;background:var(--line2);transition:background .15s}
+.switch .knob{position:absolute;top:2px;inset-inline-start:2px;width:16px;height:16px;border-radius:50%;background:#fff;transition:inset-inline-start .15s}
+.switch[aria-checked=true] .track{background:var(--acc)}
+.switch[aria-checked=true] .knob{inset-inline-start:16px}
+
+/* ── أوضاع حساسية المايك ── */
+.mode{display:flex;align-items:center;flex-wrap:wrap;gap:8px 10px;padding:9px 0;border-top:1px solid var(--line)}
+.mode:first-child{border-top:0;padding-top:0}
+.mode .nm{flex:1;min-width:90px;font-weight:600}
+.empty{color:var(--mut);font-size:13.5px}
+
+/* ── شارات الحالة ── */
+.badge{white-space:nowrap;padding:2px 12px;border-radius:99px;background:var(--card2);color:var(--mut);font-size:13.5px;border:1px solid var(--line)}
+.badge.run{color:var(--acc);background:rgba(70,201,174,.12);border-color:rgba(70,201,174,.4)}
+.chip{display:inline-flex;align-items:center;gap:7px;padding:1px 11px;border-radius:99px;font-size:13px;background:var(--card2);border:1px solid var(--line);color:var(--mut)}
+.chip.ok{color:var(--ok);border-color:rgba(62,207,142,.4);background:rgba(62,207,142,.08)}
+.chip.warn{color:var(--warn);border-color:rgba(240,184,74,.4);background:rgba(240,184,74,.08)}
+.chip.bad{color:var(--bad);border-color:rgba(239,111,108,.4);background:rgba(239,111,108,.08)}
+.chip.info{color:var(--blue);border-color:rgba(108,168,245,.4);background:rgba(108,168,245,.08)}
+.chip.ok::before,.chip.warn::before,.chip.bad::before,.chip.info::before{content:"";flex:none;width:7px;height:7px;border-radius:50%;background:currentColor}
+#rWpctl{display:flex;align-items:flex-start;border-radius:10px;padding:8px 12px;font-size:13.5px;line-height:1.55}
+#rWpctl::before{margin-top:8px}
+
+/* ── مؤشر المستوى (أهم عنصر في الواجهة) ── */
+.phase{font-size:17px;font-weight:600;margin-bottom:14px;min-height:30px}
+.meter{position:relative;height:30px;background:var(--well);border:1px solid var(--line);border-radius:8px;overflow:hidden;direction:ltr}
+#lvFill{position:absolute;left:0;top:0;bottom:0;width:0;background:var(--ok);transition:width .12s,background .2s}
+#lvHeld{position:absolute;top:0;bottom:0;width:3px;background:#fff;left:0;transition:left .15s}
+.tick{position:absolute;top:0;bottom:0;width:0;border-left:2px dashed}
+.t20{left:20%;border-color:var(--warn)}.t90{left:90%;border-color:var(--bad)}
+.marks{position:relative;height:18px;margin-top:4px;direction:ltr;font:11px var(--mono);color:var(--mut)}
+.marks span{position:absolute;transform:translateX(-50%)}
+.nums{display:flex;gap:10px 30px;align-items:flex-end;margin:14px 0;flex-wrap:wrap}
+.nums>span:not(.chip){display:flex;flex-direction:column;gap:1px;color:var(--mut);font-size:13px}
+.nums b{font:600 20px/1.3 var(--mono);color:var(--txt)}
+canvas{display:block;width:100%;height:120px;background:var(--well);border:1px solid var(--line);border-radius:8px;direction:ltr}
+.progress{height:6px;background:var(--well);border-radius:6px;overflow:hidden;margin-top:12px;direction:ltr}
+.progress>div{height:100%;width:0;background:var(--blue);transition:width .2s}
+
+/* ── خطوات اختبار الموديل ── */
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:6px;list-style:none;padding:0;margin:0 0 16px}
+.steps li{padding:8px 6px;border-top:3px solid var(--line);text-align:center;color:var(--mut);font-size:13.5px}
+.steps li.now{border-top-color:var(--acc);color:var(--txt);font-weight:600}
+.steps li.done{border-top-color:var(--ok);color:var(--ok)}
+.bigtext{font-size:22px;font-weight:600;padding:16px 18px;background:var(--well);border:1px solid var(--line);border-radius:10px;min-height:70px;white-space:pre-wrap;word-break:break-word}
+.big{font-size:26px;font-weight:600;text-align:center;padding:22px 12px;background:var(--well);border:1px solid var(--line);border-radius:10px}
+
+/* ── حالة التشغيل ── */
+.status{font-size:17px;font-weight:600}
+.dot{display:inline-block;width:12px;height:12px;border-radius:50%;background:var(--mut);margin-inline-end:10px;vertical-align:middle}
+.dot.listening,.dot.ready{background:var(--ok);animation:pulse 1.4s infinite}.dot.woke,.dot.waiting{background:var(--blue)}
+.dot.recording{background:var(--bad);animation:pulse .8s infinite}.dot.processing,.dot.starting{background:var(--warn);animation:pulse 1s infinite}
+.pulse{animation:pulse 1s infinite}
+@keyframes pulse{50%{opacity:.35}}
+
+/* ── الطلبات والأوامر ── */
+pre.code,.codebox{direction:ltr;text-align:left;background:var(--well);border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin:8px 0;font:13px/1.55 var(--mono);white-space:pre-wrap;word-break:break-all}
+.exec div{padding:2px 0}.exec .ok{color:var(--ok)}.exec .bad{color:var(--bad)}.exec .info{color:var(--blue)}
+.req{border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-top:10px;background:var(--card2);color:var(--txt);font-size:14px}
+.req:first-child{margin-top:0}
+.req .heard{font-size:16px;font-weight:600}
+
+/* ── السجل: لوحة قابلة للطي أسفل الصفحة ── */
+#logbox{padding:0 24px 28px}
+#logbox details{background:var(--well);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.logbar{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 14px;cursor:pointer;list-style:none;color:var(--mut)}
+.logbar::-webkit-details-marker{display:none}
+.logbar b{font-weight:600;color:var(--txt)}
+.logbar b::before{content:"";display:inline-block;margin-inline-end:10px;border:5px solid transparent;border-top-color:var(--mut);vertical-align:-2px;transition:transform .15s}
+details:not([open]) .logbar b::before{transform:rotate(90deg)}
+#log{margin:0;padding:10px 14px;height:210px;overflow:auto;direction:ltr;text-align:left;border-top:1px solid var(--line);font:12.5px/1.6 var(--mono)}
+#log div{white-space:pre-wrap;word-break:break-word}#log .cmd{color:var(--acc)}#log .end{color:var(--mut)}#log .input{color:var(--blue)}#log .wpctl{color:var(--ok)}#log .prompt{color:var(--warn)}
+
+/* ── رسالة منبثقة وحوار تأكيد الحذف ── */
+#toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:#3a1d20;border:1px solid var(--bad);padding:10px 20px;border-radius:10px;z-index:9;display:none;max-width:90vw}
+dialog{background:var(--card);color:var(--txt);border:1px solid var(--bad);border-radius:14px;padding:22px;max-width:560px;font:inherit}
+dialog::backdrop{background:#000a}
+
+/* ── الروبوت «ديف»: خانة صغيرة في القائمة الجانبية، حالته وكلامه بييجوا من main.py (robot_signal.py) ── */
+.side{position:sticky;top:14px;display:flex;flex-direction:column;gap:14px}
+.bot{--eye:#8ff2df;--tone:#4a5a70;--bb:var(--line2);background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px 12px 12px}
+.bot-head{display:flex;align-items:center;justify-content:space-between;font-size:13px;color:var(--mut)}
+.bot-name small{font:11px var(--mono);margin-inline-start:6px;opacity:.7}
+.bot-min{min-height:22px;width:24px;padding:0;border-radius:6px;line-height:1;font-size:15px}
+.bot-stage{display:flex;justify-content:center;cursor:pointer;padding-top:4px;user-select:none}
+.botsvg{width:118px;height:auto;overflow:visible}
+.botsvg .b-head{fill:#e9eef6;stroke:#9fb0c6;stroke-width:1.5}
+.botsvg .b-screen{fill:#101a26}
+.botsvg .b-ear{fill:var(--tone);opacity:.85}
+.botsvg .b-body{fill:#cfd8e6;stroke:#9fb0c6;stroke-width:1.5}
+.botsvg .b-arm{fill:#b7c3d6;transform-box:fill-box;transform-origin:50% 10%}
+.botsvg .b-core{fill:var(--tone)}
+.botsvg .b-ant-line{stroke:#9fb0c6;stroke-width:2.5;stroke-linecap:round}
+.botsvg .b-ant{fill:var(--tone)}
+.botsvg .b-head-g,.botsvg .b-all{transform-box:fill-box;transform-origin:50% 100%}
+.botsvg .eyes,.botsvg .mouth,.botsvg .fx{display:none}
+.botsvg .eyes{transform-box:fill-box;transform-origin:center}
+.botsvg .eyes ellipse{fill:var(--eye)}
+.botsvg .eyes path{fill:none;stroke:var(--eye);stroke-width:4;stroke-linecap:round}
+.botsvg .eyes .brow{stroke-width:3}
+.botsvg .eyes .tear{fill:#7fb7ff;stroke:none}
+.botsvg .mouth{fill:none;stroke:var(--eye);stroke-width:3.5;stroke-linecap:round;transform-box:fill-box;transform-origin:center}
+.botsvg .m-big,.botsvg .m-o{fill:var(--eye);stroke:none}
+.botsvg .b-waves .w{fill:none;stroke:var(--tone);stroke-width:2.5;stroke-linecap:round;opacity:0}
+.botsvg .fx text{font:700 15px var(--mono);fill:var(--mut)}
+.botsvg .fx-dots circle{fill:var(--tone)}
+.botsvg .fx-gear .gear{fill:none;stroke:var(--tone);stroke-width:3;stroke-dasharray:5 3.4;transform-box:fill-box;transform-origin:center;animation:spin 2s linear infinite}
+.botsvg .fx-hearts path{fill:#ff7b9c}
+.botsvg .fx-sweat path{fill:#7fb7ff}
+/* الوجه حسب الحالة */
+.bot[data-mood=loading] .e-open,.bot[data-mood=waiting] .e-open,.bot[data-mood=listening] .e-open,.bot[data-mood=grace] .e-open,
+.bot[data-mood=thinking] .e-open,.bot[data-mood=working] .e-open,.bot[data-mood=cancel] .e-open,
+.bot[data-mood=wake] .e-wide,.bot[data-mood=ask] .e-wide,.bot[data-mood=happy] .e-happy,
+.bot[data-mood=sad] .e-sad,.bot[data-mood=oops] .e-sad,.bot[data-mood=sleep] .e-closed,.bot[data-mood=confused] .e-confused{display:inline}
+.bot[data-mood=sleep] .m-flat,.bot[data-mood=loading] .m-flat,.bot[data-mood=grace] .m-flat,.bot[data-mood=thinking] .m-flat,
+.bot[data-mood=working] .m-flat,.bot[data-mood=cancel] .m-flat,.bot[data-mood=waiting] .m-smile,
+.bot[data-mood=wake] .m-o,.bot[data-mood=listening] .m-o,.bot[data-mood=confused] .m-o,.bot[data-mood=ask] .m-o,
+.bot[data-mood=happy] .m-big,.bot[data-mood=sad] .m-frown,.bot[data-mood=oops] .m-frown{display:inline}
+.bot[data-mood=sleep] .fx-zzz,.bot[data-mood=loading] .fx-gear,.bot[data-mood=working] .fx-gear,.bot[data-mood=thinking] .fx-dots,
+.bot[data-mood=grace] .fx-dots,.bot[data-mood=happy] .fx-hearts,.bot[data-mood=oops] .fx-sweat,.bot[data-mood=confused] .fx-q,
+.bot[data-mood=ask] .fx-q{display:inline}
+/* اللون والأنيميشن حسب الحالة */
+.bot[data-mood=loading]{--tone:var(--warn)}
+.bot[data-mood=waiting]{--tone:var(--acc)}
+.bot[data-mood=wake],.bot[data-mood=listening],.bot[data-mood=grace],.bot[data-mood=confused]{--tone:var(--blue)}
+.bot[data-mood=thinking],.bot[data-mood=working],.bot[data-mood=ask],.bot[data-mood=oops]{--tone:var(--warn)}
+.bot[data-mood=happy]{--tone:var(--ok);--eye:#b9ffd9}
+.bot[data-mood=sad]{--tone:var(--bad);--eye:#a9c8ff}
+.bot[data-mood=oops]{--eye:#ffdb94}
+.bot[data-mood=cancel]{--tone:var(--mut)}
+.bot[data-mood=sleep]{--eye:#5d6d82}
+.bot[data-mood=loading] .e-open{animation:look 2.4s ease-in-out infinite}
+.bot[data-mood=waiting] .e-open,.bot[data-mood=listening] .e-open,.bot[data-mood=grace] .e-open{animation:blink 4.2s infinite}
+.bot[data-mood=waiting] .b-head-g{animation:sway 3.6s ease-in-out infinite}
+.bot[data-mood=waiting] .b-ant,.bot[data-mood=loading] .b-ant,.bot[data-mood=ask] .b-ant{animation:pulse 1.4s infinite}
+.bot[data-mood=waiting] .w1,.bot[data-mood=grace] .w1{opacity:.4;animation:wave 2.2s infinite}
+.bot[data-mood=listening] .w,.bot[data-mood=wake] .w{animation:wave 1s infinite}
+.bot[data-mood=listening] .w2{animation-delay:.35s}
+.bot[data-mood=wake] .b-all,.bot[data-mood=happy] .b-all{animation:hop .55s ease-out 2}
+.bot[data-mood=wake] .b-ant{animation:pulse .25s 4}
+.bot[data-mood=thinking] .b-head-g{transform:rotate(-5deg)}
+.bot[data-mood=thinking] .e-open{transform:translate(5px,-4px)}
+.bot[data-mood=thinking] .fx-dots circle{animation:pulse 1s infinite}
+.bot[data-mood=thinking] .fx-dots circle:nth-child(2){animation-delay:.2s}
+.bot[data-mood=thinking] .fx-dots circle:nth-child(3){animation-delay:.4s}
+.bot[data-mood=working] .e-open{transform:scaleY(.65)}
+.bot[data-mood=working] .armL{animation:work .5s ease-in-out infinite alternate}
+.bot[data-mood=working] .armR{animation:work .5s ease-in-out .25s infinite alternate}
+.bot[data-mood=happy] .armL{animation:cheerL .5s ease-in-out infinite alternate}
+.bot[data-mood=happy] .armR{animation:cheerR .5s ease-in-out infinite alternate}
+.bot[data-mood=happy] .fx-hearts path{animation:floatup 1.8s ease-out infinite}
+.bot[data-mood=sad] .b-head-g,.bot[data-mood=oops] .b-head-g{transform:translateY(3px) rotate(-6deg)}
+.bot[data-mood=sad] .b-ant{transform:translateY(5px)}
+.bot[data-mood=sad] .tear{animation:drip 1.6s ease-in infinite}
+.bot[data-mood=oops] .fx-sweat path{animation:drip 1.8s ease-in infinite}
+.bot[data-mood=confused] .b-head-g{animation:wobble 1.6s ease-in-out infinite}
+.bot[data-mood=cancel] .b-head-g{animation:shake .6s ease-in-out 1}
+.bot[data-mood=ask] .b-all{animation:hop 1.2s ease-in-out infinite}
+.bot[data-mood=sleep] .fx-zzz text{animation:pulse 2.4s infinite}
+.bot.talking .mouth{animation:talk .16s ease-in-out infinite alternate}
+.bot.poke .b-all{animation:hop .5s ease-out 1}
+/* الصفارة بتطلع من ديف: الأنتينا بتلمع وفيه موجات ونغمات، وبيفتح بقّه مع الصوت (صاعدة = أخضر، هابطة = كهرماني) */
+.botsvg .b-ant{transform-box:fill-box;transform-origin:center}
+.botsvg .fx-beep{display:none}
+.bot.beeping .fx-beep{display:inline}
+.botsvg .fx-beep .ring{fill:none;stroke:var(--tone);stroke-width:2.2;opacity:0;transform-box:fill-box;transform-origin:center}
+.bot.beeping .ring{animation:ring .5s ease-out 2}
+.bot.beeping .ring.r2{animation-delay:.18s}
+.botsvg .fx-beep .note{font:700 14px var(--mono);fill:var(--tone);opacity:0}
+.bot.beeping.asc{--tone:var(--ok)}
+.bot.beeping.desc{--tone:var(--warn)}
+.bot.beeping.asc .note{animation:noteup .65s ease-out 1}
+.bot.beeping.desc .note{animation:notedown .65s ease-out 1}
+.bot.beeping .b-ant{animation:flash .16s ease-in-out 4!important}
+.bot.beeping .mouth{display:none!important}
+.bot.beeping .m-o{display:inline!important;animation:talk .1s ease-in-out infinite alternate!important}
+@keyframes ring{0%{opacity:.9;transform:scale(1)}100%{opacity:0;transform:scale(5)}}
+@keyframes flash{50%{transform:scale(1.8);filter:brightness(1.6)}}
+@keyframes noteup{0%{opacity:0;transform:translateY(8px)}30%{opacity:1}100%{opacity:0;transform:translateY(-14px)}}
+@keyframes notedown{0%{opacity:0;transform:translateY(-8px)}30%{opacity:1}100%{opacity:0;transform:translateY(14px)}}
+@keyframes blink{0%,93%,100%{transform:scaleY(1)}96%{transform:scaleY(.1)}}
+@keyframes sway{50%{transform:rotate(3deg)}}
+@keyframes hop{35%{transform:translateY(-9px)}100%{transform:translateY(0)}}
+@keyframes wave{0%{opacity:0}40%{opacity:.9}100%{opacity:0}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes talk{from{transform:scaleY(.55)}to{transform:scaleY(1.2)}}
+@keyframes look{0%,100%{transform:translateX(-4px)}50%{transform:translateX(4px)}}
+@keyframes work{from{transform:rotate(-18deg)}to{transform:rotate(22deg)}}
+@keyframes cheerL{from{transform:rotate(-20deg)}to{transform:rotate(-70deg)}}
+@keyframes cheerR{from{transform:rotate(20deg)}to{transform:rotate(70deg)}}
+@keyframes floatup{0%{transform:translateY(8px);opacity:0}30%{opacity:1}100%{transform:translateY(-12px);opacity:0}}
+@keyframes drip{0%{transform:translateY(-3px);opacity:0}30%{opacity:1}100%{transform:translateY(9px);opacity:0}}
+@keyframes wobble{50%{transform:rotate(8deg)}}
+@keyframes shake{20%,60%{transform:translateX(-4px)}40%,80%{transform:translateX(4px)}}
+.bot-bubble{position:relative;margin-top:12px;background:var(--well);border:1px solid var(--bb);border-radius:12px;padding:9px 11px;min-height:56px}
+.bot-bubble::before{content:"";position:absolute;top:-6px;left:50%;margin-left:-5px;width:10px;height:10px;background:var(--well);border-top:1px solid var(--bb);border-left:1px solid var(--bb);transform:rotate(45deg)}
+.bot-text{font-size:14.5px;line-height:1.5;color:var(--txt);word-break:break-word}
+.bot-sub{font-size:12px;color:var(--mut);margin-top:4px;unicode-bidi:plaintext;overflow-wrap:anywhere}
+.bot-sub:empty{display:none}
+.bot[data-mood=happy]{--bb:rgba(62,207,142,.6)}
+.bot[data-mood=sad]{--bb:rgba(239,111,108,.6)}
+.bot[data-mood=oops],.bot[data-mood=ask]{--bb:rgba(240,184,74,.55)}
+.bot[data-mood=listening],.bot[data-mood=wake],.bot[data-mood=grace]{--bb:rgba(108,168,245,.55)}
+.bot.mini{padding-bottom:6px}
+.bot.mini .bot-bubble,.bot.mini .bot-name{display:none}
+.bot.mini .botsvg{width:58px}
+.bot.mini .bot-head{justify-content:flex-end;height:0;overflow:visible}
+@media(max-width:880px){
+  .side{position:static}
+  .top-in,.strip-in,.shell,#logbox{padding-inline:14px}
+  .shell{grid-template-columns:1fr;gap:16px;padding-block:14px}
+  nav{flex-direction:row;overflow-x:auto;position:static;gap:4px;padding-bottom:6px;border-bottom:1px solid var(--line)}
+  nav button{width:auto;white-space:nowrap}
+  nav button.on::before{inset-block:auto 0;inset-inline:10px;width:auto;height:2px}
+  nav button.run::after{margin-inline-start:8px}
+  .split,.grid2{grid-template-columns:1fr}
+  .grid2>.card{margin-bottom:16px}
+  .vr{display:none}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.kbrow{display:grid;grid-template-columns:minmax(150px,1.1fr) minmax(170px,1.4fr) auto auto;gap:8px 12px;align-items:center;padding:9px 0;border-top:1px solid var(--line)}
+.kbrow:first-child{border-top:0}
+.kbword{font-weight:600}
+.kbdesc{display:block;color:var(--mut);font-size:12.5px;font-weight:400}
+.kbkey{direction:ltr;text-align:center;font:13.5px var(--mono);background:var(--well);border:1px solid var(--line);border-radius:8px;padding:7px 11px;min-height:36px;cursor:pointer;color:var(--txt)}
+.kbkey.empty{color:var(--mut)}
+.kbpair{display:flex;align-items:center;gap:7px;direction:ltr;min-width:0}
+.kbpair .kbkey{flex:1;min-width:0}
+.kbfix{font:13.5px var(--mono);background:var(--card2);color:var(--mut);border:1px solid var(--line2);border-radius:8px;padding:7px 11px;min-height:36px;display:inline-flex;align-items:center;user-select:none;cursor:default}
+.kbplus{color:var(--mut)}
+.kbkey.rec{border-color:var(--acc);color:var(--acc);animation:kbpulse 1s infinite}
+@keyframes kbpulse{50%{opacity:.55}}
+.kbcmd{grid-column:1/-1;display:none;margin-top:-2px}
+.kbrow.showcmd .kbcmd{display:block}
+@media(max-width:700px){.kbrow{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+
+<header class="top"><div class="top-in">
+  <div class="brand">Sound OS <small id="proj"></small></div>
+  <span id="activeBadge" class="badge">مفيش مهمة شغّالة</span>
+  <span class="grow"></span>
+  <button id="btnQuit" class="ghost small" title="يوقف المهمة الشغّالة ويقفل الواجهة">إغلاق الواجهة</button>
+</div></header>
+
+<div class="strip"><div class="strip-in">
+  <div class="group">
+    <span class="lbl">المساعد التلقائي</span>
+    <span id="svcChip" class="chip" title="خدمة sound-os: التشغيل التلقائي لـ main.py">—</span>
+    <button id="svcStop" class="danger small" title="systemctl --user stop sound-os (مؤقت، ما يلغيش التشغيل التلقائي)">إيقاف</button>
+    <button id="svcStart" class="small" title="systemctl --user start sound-os">تشغيل</button>
+  </div>
+  <span class="vr"></span>
+  <div class="group">
+    <button id="spkBtn" class="switch" type="button" role="switch" aria-checked="false" title="شغّال: ديف بيصفّر وبعدها بيتكلم بصوته (وبيقول شرح كل أمر). متوقف: بيفضل يصفّر ويكتب في فقاعته بس من غير صوت كلام. (نفس كلمة «الراوي»)">
+      <span class="track"><span class="knob"></span></span><span>صوت ديف (الروبوت)</span>
+    </button>
+  </div>
+</div></div>
+
+<div class="shell">
+<aside class="side">
+<nav id="tabs" role="tablist" aria-label="أقسام الواجهة">
+  <button data-tab="main" class="on" role="tab" aria-selected="true">تشغيل المشروع</button>
+  <button data-tab="level" role="tab" aria-selected="false">اختبار المايك</button>
+  <button data-tab="enroll" role="tab" aria-selected="false">تسجيل البصمة</button>
+  <button data-tab="keys" role="tab" aria-selected="false">اختصارات الكيبورد</button>
+  <button data-tab="tools" role="tab" aria-selected="false">أدوات المطور</button>
+</nav>
+<div id="bot" class="bot" data-mood="sleep">
+  <div class="bot-head"><span class="bot-name">ديف<small>Dave</small></span><button id="botMini" class="bot-min ghost" title="تصغير / تكبير الروبوت" aria-label="تصغير أو تكبير الروبوت">–</button></div>
+  <div class="bot-stage" id="botStage" role="img" aria-label="الروبوت ديف، اضغط عليه">
+    <svg viewBox="0 0 120 128" class="botsvg" aria-hidden="true">
+      <g class="b-all">
+        <line class="b-ant-line" x1="60" y1="20" x2="60" y2="10"/>
+        <circle class="b-ant" cx="60" cy="7" r="4.6"/>
+        <g class="b-waves">
+          <path class="w w1" d="M10 50 Q5 60 10 70"/><path class="w w2" d="M4 44 Q-3 60 4 76"/>
+          <path class="w w1" d="M110 50 Q115 60 110 70"/><path class="w w2" d="M116 44 Q123 60 116 76"/>
+        </g>
+        <rect class="b-ear" x="13" y="48" width="10" height="26" rx="5"/>
+        <rect class="b-ear" x="97" y="48" width="10" height="26" rx="5"/>
+        <g class="b-head-g">
+          <rect class="b-head" x="22" y="18" width="76" height="64" rx="22"/>
+          <rect class="b-screen" x="30" y="27" width="60" height="45" rx="15"/>
+          <g class="eyes e-open"><ellipse cx="47" cy="47" rx="6" ry="7.5"/><ellipse cx="73" cy="47" rx="6" ry="7.5"/></g>
+          <g class="eyes e-wide"><ellipse cx="46" cy="46" rx="8" ry="9.5"/><ellipse cx="74" cy="46" rx="8" ry="9.5"/></g>
+          <g class="eyes e-happy"><path d="M40 50 Q47 39 54 50"/><path d="M66 50 Q73 39 80 50"/></g>
+          <g class="eyes e-sad"><ellipse cx="47" cy="49" rx="6" ry="7"/><ellipse cx="73" cy="49" rx="6" ry="7"/><path class="brow" d="M38 41 L54 35"/><path class="brow" d="M82 41 L66 35"/><path class="tear" d="M47 58 q-3 5 0 8 q3 -3 0 -8z"/></g>
+          <g class="eyes e-closed"><path d="M41 48 H53"/><path d="M67 48 H79"/></g>
+          <g class="eyes e-confused"><ellipse cx="47" cy="47" rx="7" ry="8.5"/><ellipse cx="73" cy="49" rx="4.5" ry="5.5"/><path class="brow" d="M65 38 L81 35"/></g>
+          <path class="mouth m-flat" d="M52 62 H68"/>
+          <path class="mouth m-smile" d="M51 59 Q60 67 69 59"/>
+          <path class="mouth m-big" d="M49 57 Q60 75 71 57 Z"/>
+          <path class="mouth m-frown" d="M51 66 Q60 57 69 66"/>
+          <ellipse class="mouth m-o" cx="60" cy="63" rx="5" ry="6"/>
+        </g>
+        <rect class="b-body" x="38" y="86" width="44" height="30" rx="13"/>
+        <circle class="b-core" cx="60" cy="101" r="4.5"/>
+        <rect class="b-arm armL" x="24" y="90" width="10" height="22" rx="5"/>
+        <rect class="b-arm armR" x="86" y="90" width="10" height="22" rx="5"/>
+      </g>
+      <g class="fx fx-zzz"><text x="92" y="24">z</text><text x="102" y="13">Z</text></g>
+      <g class="fx fx-dots"><circle cx="94" cy="14" r="3"/><circle cx="104" cy="14" r="3"/><circle cx="114" cy="14" r="3"/></g>
+      <g class="fx fx-gear"><circle class="gear" cx="104" cy="20" r="9"/></g>
+      <g class="fx fx-hearts"><path d="M16 26 c-5 -6 -13 1 -6 8 l6 5 l6 -5 c7 -7 -1 -14 -6 -8z"/><path d="M104 22 c-4 -5 -10 1 -5 6 l5 4 l5 -4 c5 -5 -1 -11 -5 -6z"/></g>
+      <g class="fx fx-sweat"><path d="M96 26 q-5 7 0 11 q5 -4 0 -11z"/></g>
+      <g class="fx-beep"><circle class="ring" cx="60" cy="7" r="5"/><circle class="ring r2" cx="60" cy="7" r="5"/><text class="note" x="76" y="12">♪</text><text class="note n2" x="38" y="16">♫</text></g>
+      <g class="fx fx-q"><text x="101" y="18" style="font-size:20px">؟</text></g>
+    </svg>
+  </div>
+  <div class="bot-bubble" id="botBubble"><div id="botText" class="bot-text" aria-live="polite"></div><div id="botSub" class="bot-sub"></div></div>
+</div>
+</aside>
+<main>
+
+<!-- ═════════ تشغيل المشروع: python main.py ═════════ -->
+<section id="tab-main" class="tab on">
+  <div class="card">
+    <div class="card-head"><h3>تشغيل المشروع</h3><code class="cmd">python main.py</code></div>
+    <div class="field">
+      <span class="lbl">مجلد التنفيذ</span>
+      <input type="text" id="mCwd" placeholder="فاضي = مجلد المشروع">
+      <button id="mStart" class="primary">▶ تشغيل</button>
+      <button id="mStop" class="danger" disabled>■ إيقاف</button>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-head"><h3>توقيت إنهاء الكلام</h3></div>
+    <div class="field">
+      <div class="row">
+        <label>صمت ينهي جملتك (ثانية) <input id="tmPause" type="number" min="0.5" max="3" step="0.1" value="1.5" style="width:4.5em"></label>
+        <label>مهلة الإلغاء والتكملة (ثانية) <input id="tmGrace" type="number" min="0" max="6" step="0.5" value="2" style="width:4.5em"></label>
+        <button id="tmReset" class="small" title="يرجّع 1.5 ثانية للصمت و2 ثانية لمهلة الإلغاء">الافتراضي</button>
+      </div>
+      <p class="hint ar" id="tmMsg" style="margin:6px 0 0">الافتراضي: صمت 1.5 ثانية بينهي جملتك، ومهلة إلغاء 2 ثانية. لو لسه بيقطع كلامك زوّد «الصمت»، ولو الأمر بيتأخر بعد ما تخلص قلّله. بيسري على الأمر الجاي من غير إعادة تشغيل.</p>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-head"><h3>التقاط الكلمات</h3></div>
+    <div class="field">
+      <div class="row">
+        <label>تساهل «ساوند» والإلغاء <input id="dtWake" type="number" min="0" max="1" step="0.05" value="0.6" style="width:4.5em"></label>
+        <label>تساهل كلمات الأوامر والأوضاع <input id="dtCmd" type="number" min="0" max="1" step="0.05" value="0.4" style="width:4.5em"></label>
+        <button id="dtReset" class="small" title="يرجّع كل الأرقام للافتراضي">الافتراضي</button>
+      </div>
+      <div class="row" style="margin-top:8px">
+        <label>المحاولة التانية: «ساوند» والإلغاء <input id="dtWakeRetry" type="number" min="1" max="2" step="0.05" value="1.35" style="width:4.5em"></label>
+        <label>المحاولة التانية: الأوامر والأوضاع <input id="dtCmdRetry" type="number" min="1" max="2" step="0.05" value="1.25" style="width:4.5em"></label>
+      </div>
+      <p class="hint ar" id="dtMsg" style="margin:6px 0 0">من 0 (صارم) لـ 1 (متساهل). لو «ساوند» مش بتتلقط من أول مرة زوّد رقمها. ولو كلمة وضع أو أمر بتتفعّل من غير ما تقولها قلّل رقم الأوامر والأوضاع. بيسري على الاستماع الجاي من غير إعادة تسجيل.<br><b>المحاولة التانية</b> (لكل الكلمات): لو قلت كلمة وطلعت «قريبة» ولسه ما اتلقطتش، وقلتها تاني في أقل من 8 ثواني، التانية بتتقبل. الرقم = أد إيه تعدّي «قريبة» (1 = مقفولة، 1.35 = افتراضي لساوند والإلغاء، 1.25 للأوامر والأوضاع)، وكل ما زاد بتسامح أكتر.</p>
+    </div>
+  </div>
+  <div class="card">
+    <div class="status"><span id="mDot" class="dot"></span><span id="mStatus">متوقف: اضغط «تشغيل»</span></div>
+    <div id="mInfo" class="hint ar"></div>
+    <div id="mInputRow" class="row hidden" style="margin-top:14px">
+      <input type="text" id="mInput" placeholder="">
+      <button id="mSend" class="primary">إرسال</button>
+      <button id="mTalk" class="hidden">🎙️ تكلم (Enter)</button>
+    </div>
+  </div>
+  <div class="grid2">
+    <div class="card"><div class="card-head"><h3>الطلب الحالي</h3></div><div id="mCur" class="hint ar">لسه مفيش طلب.</div></div>
+    <div class="card"><div class="card-head"><h3>الطلبات السابقة</h3></div><div id="mHist" class="hint ar">—</div></div>
+  </div>
+</section>
+
+<!-- ═════════ اختبار المايك: python final_code.py --level ═════════ -->
+<section id="tab-level" class="tab">
+  <div class="card">
+    <div class="card-head"><h3>اختبار المايك</h3><code class="cmd">python final_code.py --level</code></div>
+    <div class="field">
+      <button id="lvStart" class="primary">▶ ابدأ الاختبار</button>
+      <button id="lvStop" class="danger" disabled>■ إيقاف</button>
+      <label class="chk opt"><input type="checkbox" id="lvAuto" checked><span>اضبط المايك تلقائياً بعد القياس (يرفعه لو ضعيف ويخفضه لو مقصوص)</span></label>
+      <label class="chk opt"><input type="checkbox" id="lvReset"><span>ابدأ كل فحص من</span><input type="number" id="lvPct" value="40" min="1" max="100"><span>%</span></label>
+    </div>
+    <p class="hint ar note">بعد القياس يضبط البرنامج مستوى المايك لوحده (يخفضه لو الصوت مقصوص، ويرفعه لو ضعيف) داخل الحد المسموح في final_code.py. «ابدأ كل فحص من» يرجّع المايك لرقم ثابت قبل كل فحص، فسيبه مقفول عشان الضبط يتراكم من فحص لفحص (كل فحص يغيّر خطوة).</p>
+  </div>
+  <div class="split">
+    <div>
+      <div class="card">
+        <div id="lvPhase" class="phase">اضغط «ابدأ»: أول ٤ ثوانٍ اصمت، وبعدها تكلم بصوتك المعتاد.</div>
+        <div class="meter"><div id="lvFill"></div><div id="lvHeld"></div><span class="tick t20"></span><span class="tick t90"></span></div>
+        <div class="marks"><span style="left:20%">0.2</span><span style="left:90%">0.9</span></div>
+        <div class="nums">
+          <span>القمة الحالية <b id="lvPeak">0.00</b></span>
+          <span>أعلى قمة (3 ث) <b id="lvHeldN">0.00</b></span>
+          <span id="lvStatus" class="chip">—</span>
+        </div>
+        <canvas id="lvCanvas" width="900" height="150"></canvas>
+        <div class="progress"><div id="lvElapsed"></div></div>
+        <div id="lvMic" class="hint ar" style="margin-top:10px"></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><h3>أوضاع حساسية المايك</h3><code class="cmd">mic_modes.json</code></div>
+        <div id="modesList"><div class="empty">—</div></div>
+        <div class="field" style="margin-top:14px">
+          <input type="text" id="modeName" placeholder="اسم الوضع (مثلاً: الكافيه)">
+          <input type="number" id="modeVol" value="30" min="1" max="100"><span class="lbl">%</span>
+          <button id="modeAdd" class="small primary">إضافة</button>
+        </div>
+        <p class="hint ar note">لتفعيل الوضع بصوتك: سجّل نطق اسمه مرة (تبويب «تسجيل البصمة» ← «الكلمات الجديدة فقط»)، وبعدها قل الاسم وأنت بانتظار «ساوند»: هيتضبط المايك وتسمع صفارتين.</p>
+      </div>
+    </div>
+    <div>
+      <div id="lvReport" class="card hidden">
+        <div class="card-head"><h3>نتيجة القياس</h3></div>
+        <div class="nums">
+          <span>ضوضاء الغرفة <b id="rFloor">—</b></span>
+          <span>أعلى قمة للكلام <b id="rTop">—</b></span>
+          <span>مستوى الإدخال وقت القياس <b id="rVol">—</b></span>
+        </div>
+        <div id="rVerdict" class="phase"></div>
+        <div id="rWpctl" class="chip hidden"></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><h3>مستوى إدخال المايك</h3><code class="cmd">wpctl</code></div>
+        <div class="row">
+          <span>الحالي: <b id="micNow">—</b></span>
+        </div>
+        <div class="row" style="margin-top:12px">
+          <button id="micRefresh" class="small">تحديث</button>
+          <button id="micSet" class="small">ضبط على النسبة الآن</button>
+          <button id="micUnmute" class="small">إلغاء الكتم</button>
+        </div>
+        <div id="micMsg" class="hint ar" style="margin-top:8px"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═════════ اختبار الموديل: python final_code.py ═════════ -->
+
+<!-- ═════════ تسجيل البصمة: python main.py --enroll ═════════ -->
+<section id="tab-enroll" class="tab">
+  <div class="card">
+    <div class="card-head"><h3>تسجيل البصمة</h3><code class="cmd">python main.py --enroll</code></div>
+    <div class="field">
+      <span class="lbl">ما الذي تسجّله؟</span>
+      <div class="seg" role="radiogroup" aria-label="نطاق التسجيل">
+        <label><input type="radio" name="enScope" value="all" checked><span>كل البصمة (دقيقتان)</span></label>
+        <label><input type="radio" name="enScope" value="modes"><span>الكلمات الجديدة فقط (أوضاع المايك + «واجهة» و«الراوي» و«up» و«down» و«جديد»)</span></label>
+      </div>
+    </div>
+    <div class="field">
+      <span class="lbl">كم مرة تنطق كل كلمة؟</span>
+      <div class="row">
+        <label>«ساوند» و«إلغاء» <input id="enNWake" type="number" min="3" max="20" step="1" value="6" style="width:4.5em"></label>
+        <label>كل كلمة أمر <input id="enNCmd" type="number" min="3" max="20" step="1" value="4" style="width:4.5em"></label>
+      </div>
+      <p class="hint ar" id="enNMsg" style="margin:6px 0 0">زوّدهم لبصمة أدق، وقلّلهم لتسجيل أسرع (من 3 لـ 20). بيتحفظوا وبيسري من أول تسجيل جديد.</p>
+    </div>
+    <div class="row" style="margin-top:14px"><button id="enStart" class="primary">▶ ابدأ التسجيل</button><button id="enRestart" disabled>↻ إعادة من الأول</button><button id="enStop" class="danger" disabled>■ إيقاف</button></div>
+    <p class="hint ar note">لو غلطت في الكلام اضغط «إعادة من الأول»، أو «إيقاف» لو مش عايز تكمل. بصمتك المحفوظة قبل كده <b>ما بتتغيّرش</b> غير لما التسجيل يخلص كله.</p>
+    <p class="hint ar note">بعد كل صوت تنبيه قل الكلمة المطلوبة بصوتك المعتاد ومن مكانك المعتاد أمام المايك. «الكلمات الجديدة فقط» (python main.py --enroll-modes: الناقص بس، زي كلمتي «واجهة» و«الراوي») لا يمس بصمة «ساوند» وباقي الكلمات.</p>
+  </div>
+  <div class="card">
+    <div id="enGroup" class="phase">اضغط «ابدأ»</div>
+    <div id="enPrompt" class="big">—</div>
+    <div class="nums"><span>التسجيل <b id="enK">0/0</b></span><span>الإجمالي <b id="enDone">0/0</b></span></div>
+    <div class="progress"><div id="enBar"></div></div>
+    <div id="enWarn" class="hint ar" style="margin-top:10px"></div>
+    <div id="enSaved" class="phase hidden" style="margin-top:10px"></div>
+  </div>
+</section>
+
+<!-- ═════════ اختصارات الكيبورد ═════════ -->
+<section id="tab-keys" class="tab">
+  <div class="card">
+    <div class="card-head"><h3>اختصارات الكيبورد</h3><span id="kbStatus" class="chip">...</span></div>
+    <p class="hint ar note" style="margin-top:0">كل أمر بتقوله بصوتك ممكن تعمله اختصار على الكيبورد. زرار <b>Enter</b> ثابت مع كل الأوامر (متحط تلقائي)، وإنت بس بتختار المفتاح التاني: اضغط على الخانة وبعدين اضغط المفتاح (حرف إنجليزي أو رقم أو سهم أو F1-F12). بعدها اضغط <b>Enter</b> والمفتاح مع بعض عشان ينفّذ الأمر. <b>Backspace</b> يمسحه، و<b>Esc</b> يلغي التسجيل.</p>
+    <div id="kbList"></div>
+    <div class="row" style="margin-top:14px">
+      <button id="kbRegister" class="primary">سجّل الاختصارات في النظام (GNOME)</button>
+      <button id="kbRefresh" class="ghost">حدّث</button>
+    </div>
+    <p id="kbNote" class="hint ar note"></p>
+    <p class="hint ar note"><b>Enter + المفتاح</b> بيشتغل في أي برنامج وإنت شغّال، حتى والواجهة مقفولة، طول ما المساعد (main.py) شغّال. أول مرة لازم تدّي حسابك صلاحية قراءة الكيبورد: <code class="cmd">sudo usermod -aG input $USER</code> وبعدها تسجيل خروج ودخول (والشريط فوق بيقولك لو الصلاحية لسه ناقصة). تنبّيه: Enter والمفتاح بيوصلوا للبرنامج اللي قدامك كمان (يعني هيتكتب الحرف). لو ده بيضايقك، أو مفيش صلاحية، اضغط «سجّل الاختصارات في النظام»: GNOME ما بيربطش Enter مع حرف فبيسجّلهم بـ <b id="kbGlobal">Ctrl+Alt</b> + نفس المفتاح من غير الأثر ده. لو مش GNOME اربط الأمر اللي تحت كل أمر (اضغط «الأمر») بنفسك. «تسجيل» محتاج تضغط اختصاره مرتين للتأكيد.</p>
+  </div>
+</section>
+
+<!-- ═════════ أدوات المطور: تشغيل main بطرق بديلة + باقي دوال المشروع ═════════ -->
+<section id="tab-tools" class="tab">
+  <div class="card">
+    <div class="card-head"><h3>تشغيل main بطريقة مخصّصة</h3><code class="cmd">python main.py [--enter | --text] [--dry]</code></div>
+    <div class="field">
+      <span class="lbl">طريقة التكلم</span>
+      <div class="seg" role="radiogroup" aria-label="طريقة التكلم">
+        <label><input type="radio" name="mode" value="wake" checked><span>بكلمة التنبيه (الصوت)</span></label>
+        <label><input type="radio" name="mode" value="enter"><span>زر للتكلم (--enter)</span></label>
+        <label><input type="radio" name="mode" value="text"><span>كتابة فقط (--text)</span></label>
+      </div>
+      <label class="chk"><input type="checkbox" id="mDry"> تجربة بدون تنفيذ (--dry)</label>
+    </div>
+    <div class="field">
+      <button id="mDevStart" class="primary">▶ تشغيل بالطريقة المختارة</button>
+    </div>
+    <p class="hint ar note">زر «▶ تشغيل» في تبويب «تشغيل المشروع» بيشغّل دايماً الوضع الكامل (بيستنى تقول «ساوند»). الزر ده للتجارب: بيشغّل نفس البرنامج بالطريقة اللي تختارها وبيفتح لك تبويب التشغيل تتابع منه، ومجلد التنفيذ بيتاخد من هناك.</p>
+  </div>
+  <div class="card">
+    <div class="card-head"><h3>اختبار الموديل</h3><code class="cmd">python final_code.py</code></div>
+    <div class="row"><button id="mdStart" class="primary">▶ ابدأ الاختبار</button><button id="mdStop" class="danger" disabled>■ إيقاف</button></div>
+    <p class="hint ar note">بيحمّل Whisper، يسجّلك جملة واحدة، ويحوّلها لنص. (مفيش Ollama ولا تنفيذ أوامر هنا)</p>
+  </div>
+  <div class="card">
+    <ol class="steps" id="mdSteps">
+      <li>تحميل Whisper</li><li>تسجيل صوتك</li><li>معالجة الصوت</li><li>تحويل لنص</li><li>النتيجة</li>
+    </ol>
+    <div id="mdRecBox" class="hidden">
+      <div id="mdRecLbl" class="phase pulse"></div>
+      <div class="progress"><div id="mdRec"></div></div>
+    </div>
+    <div id="mdModel" class="hint ar"></div>
+    <h3 style="margin:16px 0 8px;font-size:15.5px">النص المفرّغ</h3>
+    <div id="mdText" class="bigtext">—</div>
+    <div class="row" style="margin-top:12px">
+      <button id="mdCopy" class="small" disabled>نسخ النص</button>
+      <span id="mdChips" class="row"></span>
+    </div>
+    <div id="mdMsgs" class="hint ar" style="margin-top:8px"></div>
+  </div>
+  <div class="card">
+    <div class="card-head"><h3>Ollama</h3><code class="cmd">check_llm / warm_up</code></div>
+    <div class="row"><button id="tCheck">افحص الاتصال والموديل</button><button id="tWarm">سخّن الموديل</button></div>
+    <div id="tOllama" class="hint ar" style="margin-top:10px"></div>
+  </div>
+  <div class="card">
+    <div class="card-head"><h3>من نص إلى أمر Bash</h3><code class="cmd">generate_bash + validate_bash</code></div>
+    <div class="row"><input type="text" id="tGenIn" placeholder="مثلاً: افتح فايرفوكس واعمل فولدر اسمه Test"><button id="tGen" class="primary">ولّد</button></div>
+    <p class="hint ar note">يولّد الأمر ويتحقق منه فقط، بدون تنفيذ.</p>
+    <div id="tGenOut" style="margin-top:8px"></div>
+  </div>
+  <div class="card">
+    <div class="card-head"><h3>فاحص الـvalidator</h3><code class="cmd">validate_bash</code></div>
+    <div class="row"><input type="text" id="tValIn" placeholder='مثلاً: rm "test.txt"' dir="ltr"><button id="tVal" class="primary">افحص</button></div>
+    <div id="tValOut" style="margin-top:8px"></div>
+  </div>
+</section>
+</main>
+</div>
+
+<section id="logbox">
+  <details open>
+    <summary class="logbar"><b>السجل <span class="hint ar" style="font-weight:400">مخرجات الأوامر كما هي</span></b><button id="logClear" class="ghost small">مسح</button></summary>
+    <pre id="log"></pre>
+  </details>
+</section>
+
+<dialog id="dlg">
+  <h3 style="color:var(--bad);margin:0 0 12px">الأمر ده هيحذف ملفات</h3>
+  <div id="dlgLines" class="codebox"></div>
+  <div id="dlgCwd" class="hint ar"></div>
+  <div class="row" style="margin-top:16px;justify-content:center">
+    <button id="dlgNo" class="primary">لا، إلغاء</button>
+    <button id="dlgYes" class="danger">نعم، احذف</button>
+  </div>
+</dialog>
+<div id="toast"></div>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const TOKEN = new URLSearchParams(location.search).get("t") || "";
+const S = {level: null, model: null, enroll: null, main: null, active: null};
+
+function toast(msg, ok) {
+  const t = $("toast"); t.textContent = msg; t.style.display = "block";
+  t.style.background = ok ? "#14532d" : ""; t.style.borderColor = ok ? "var(--ok)" : "";  // أخضر للنجاح، أحمر للخطأ
+  clearTimeout(toast.h); toast.h = setTimeout(() => { t.style.display = "none"; }, 4500);
+}
+function api(path, body) {
+  return fetch(path, {method: "POST", headers: {"Content-Type": "application/json", "X-Token": TOKEN}, body: JSON.stringify(body || {})})
+    .then(r => r.json()).catch(() => { toast("مفيش اتصال بالواجهة (gui.py شغّال؟)"); return {ok: false}; });
+}
+function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; }
+function clear(node) { while (node.firstChild) node.removeChild(node.firstChild); }
+function setChip(node, cls, text) { node.className = "chip " + cls; node.textContent = text; }
+
+/* ───────── اختصارات الكيبورد: Enter (ثابت مع كل الأوامر) + مفتاح بتختاره لكل أمر ───────── */
+const KB = {commands: [], map: {}, recording: null, prefix: "Enter", globalPrefix: "Ctrl+Alt"};
+function kbKeyName(e) {  // المفتاح التاني بس (من غير Enter): من e.code عشان يشتغل مع الكيبورد العربي كمان. "" = مش مفتاح اختصار (Enter وSpace وTab والتعديلات)
+  if (/^Key[A-Z]$/.test(e.code)) return e.code.slice(3);
+  if (/^Digit[0-9]$/.test(e.code)) return e.code.slice(5);
+  if (/^F([1-9]|1[0-2])$/.test(e.code)) return e.code;
+  return {ArrowUp: "Up", ArrowDown: "Down", ArrowLeft: "Left", ArrowRight: "Right", Home: "Home", End: "End",
+    PageUp: "PageUp", PageDown: "PageDown", Insert: "Insert"}[e.code] || "";
+}
+function kbChip(r) {  // حالة المساعد + هل Enter+المفتاح شغّال خارج الواجهة (مستمع الكيبورد في main.py)
+  if (!r.listening) return setChip($("kbStatus"), "warn", "المساعد (main.py) مش شغّال");
+  if (r.keys === "on") return setChip($("kbStatus"), "ok", "شغّال في أي برنامج حتى والواجهة مقفولة");
+  if (r.keys === "no-permission") return setChip($("kbStatus"), "warn", "المساعد شغّال، بس الاختصار في الواجهة بس: محتاج صلاحية input (تحت)");
+  if (r.keys === "no-device") return setChip($("kbStatus"), "warn", "المساعد شغّال، ملقاش كيبورد خارج الواجهة");
+  setChip($("kbStatus"), "ok", "المساعد شغّال: الاختصارات بتوصله");
+}
+function kbApply(r) {
+  if (r.prefix) KB.prefix = r.prefix;
+  if (r.global_prefix) { KB.globalPrefix = r.global_prefix; $("kbGlobal").textContent = r.global_prefix; }
+  if (r.commands) { KB.commands = r.commands; KB.map = {}; r.commands.forEach(c => { if (c.accel) KB.map[c.accel] = c.kind; }); kbRender(); }
+  if (r.listening !== undefined) kbChip(r);
+  if (r.gnome !== undefined) $("kbRegister").disabled = !r.gnome;
+  if (r.gnome === false) $("kbNote").textContent = "GNOME مش متاح هنا، فالتسجيل في النظام بيتم يدوياً بالأمر اللي تحت كل أمر.";
+}
+function kbRender() {
+  const box = $("kbList"); clear(box);
+  KB.commands.forEach(c => {
+    const row = el("div", "kbrow");
+    const name = el("div", "kbword", c.word);
+    name.appendChild(el("span", "kbdesc", c.desc));
+    const letter = c.accel ? c.accel.split("+").pop() : "";  // المفتاح التاني بس: Enter ثابت وبيتعرض لوحده
+    const key = el("div", "kbkey" + (letter ? "" : " empty"), letter || "اختار المفتاح");
+    key.tabIndex = 0; key.dataset.kind = c.kind;
+    key.onclick = () => kbRecord(key, c);
+    key.onkeydown = e => kbKey(e, key, c);
+    key.onblur = () => { if (KB.recording === c.kind) { KB.recording = null; kbRender(); } };
+    const fix = el("span", "kbfix", KB.prefix); fix.title = "ثابت مع كل الأوامر (بيتحط تلقائي)";
+    const pair = el("div", "kbpair"); pair.append(fix, el("span", "kbplus", "+"), key);
+    const test = el("button", "ghost small", "جرّب"); test.onclick = () => api("/api/shortcuts", {action: "trigger", kind: c.kind}).then(r => { kbApply(r); toast(r.ok ? "اتبعت للمساعد" : r.msg, r.ok); });
+    const show = el("button", "ghost small", "الأمر"); show.onclick = () => row.classList.toggle("showcmd");
+    const cmd = el("code", "cmd kbcmd", c.cmd);
+    row.append(name, pair, test, show, cmd);
+    box.appendChild(row);
+  });
+}
+function kbRecord(key, c) { KB.recording = c.kind; key.classList.add("rec"); key.textContent = "اضغط المفتاح..."; key.focus(); }
+function kbKey(e, key, c) {
+  if (KB.recording !== c.kind) return;
+  e.preventDefault(); e.stopPropagation();
+  if (e.key === "Escape") { KB.recording = null; kbRender(); return; }
+  if (e.key === "Backspace" || e.key === "Delete") { KB.recording = null; kbSet(c.kind, ""); return; }
+  if (e.ctrlKey || e.altKey || e.metaKey) return;  // Enter هو الوحيد الثابت: المفتاح التاني عادي من غير تعديلات
+  const name = kbKeyName(e);
+  if (!name) return;  // Enter (ثابت أصلاً) أو تعديل لوحده: نستنى المفتاح
+  KB.recording = null; kbSet(c.kind, name);
+}
+function kbSet(kind, key) {
+  api("/api/shortcuts", {action: "set", kind, accel: key ? KB.prefix + "+" + key : ""}).then(r => { kbApply(r); toast(r.msg || (r.ok ? "تمام" : "تعذّر الحفظ"), r.ok); if (r.ok) $("kbNote").textContent = "لو سجّلت اختصارات في النظام قبل كده اضغط «سجّل الاختصارات في النظام» تاني عشان يتحدّثوا."; });
+}
+/* الضغطة نفسها (والواجهة في المقدّمة): Enter + المفتاح مع بعض، بأي ترتيب. وإحنا بنكتب في خانة نص بنسيب Enter والحروف على طبيعتها. */
+const KBH = {enter: false, fired: false, btn: null, down: new Set()};
+function kbTyping(t) {
+  if (!t || !t.tagName) return false;
+  if (t.isContentEditable || t.tagName === "TEXTAREA" || t.tagName === "SELECT") return true;
+  return t.tagName === "INPUT" && !["checkbox", "radio", "button", "submit", "reset", "range"].includes(t.type);
+}
+function kbChordKind(name) { return KB.map[KB.prefix + "+" + name]; }
+function kbFire(kind) {
+  KBH.fired = true;
+  api("/api/shortcuts", {action: "trigger", kind}).then(r => {
+    if (!r.ok) toast(r.msg || "تعذّر الإرسال");
+    if (r.listening !== undefined) kbChip(r);
+  });
+}
+document.addEventListener("keydown", e => {
+  if (KB.recording || e.ctrlKey || e.altKey || e.metaKey || $("dlg").open || !Object.keys(KB.map).length || kbTyping(e.target)) return;
+  if (e.key === "Enter") {
+    if (!e.repeat) { KBH.enter = true; KBH.fired = false; }
+    const b = e.target.closest ? e.target.closest("button, summary") : null;
+    if (b) { e.preventDefault(); KBH.btn = b; }  // Enter على زرار: نأجّل ضغطته لحد ما نعرف إنها مش بداية اختصار (وإلا الزرار هيتضغط غلط)
+    if (!e.repeat) for (const k of KBH.down) { const kind = kbChordKind(k); if (kind) { kbFire(kind); break; } }  // المفتاح اتضغط قبل Enter بلحظة
+    return;
+  }
+  const name = kbKeyName(e);
+  if (!name) return;
+  if (!e.repeat) KBH.down.add(name);
+  const kind = KBH.enter && kbChordKind(name);
+  if (!kind) return;
+  e.preventDefault();
+  if (!e.repeat) kbFire(kind);
+});
+document.addEventListener("keyup", e => {
+  if (e.key === "Enter") {
+    const b = KBH.btn, fired = KBH.fired;
+    KBH.btn = null; KBH.enter = false; KBH.fired = false;
+    if (b && !fired && b.isConnected && !b.disabled) b.click();  // Enter عادي على زرار (اتأجّل لحد ما سيبته)
+  } else {
+    const name = kbKeyName(e);
+    if (name) KBH.down.delete(name);
+  }
+});
+window.addEventListener("blur", () => { KBH.enter = false; KBH.fired = false; KBH.btn = null; KBH.down.clear(); });
+$("kbRefresh").onclick = () => api("/api/shortcuts", {action: "list"}).then(kbApply);
+$("kbRegister").onclick = () => api("/api/shortcuts", {action: "register"}).then(r => { kbApply(r); toast(r.msg, r.ok); $("kbNote").textContent = r.msg; });
+api("/api/shortcuts", {action: "list"}).then(kbApply);
+
+/* ───────── التبويبات ───────── */
+document.querySelectorAll("#tabs button").forEach(b => b.addEventListener("click", () => {
+  document.querySelectorAll("#tabs button").forEach(x => { x.classList.toggle("on", x === b); x.setAttribute("aria-selected", x === b); });
+  document.querySelectorAll(".tab").forEach(s => s.classList.toggle("on", s.id === "tab-" + b.dataset.tab));
+}));
+
+/* ───────── تشغيل/إيقاف المهام ───────── */
+const START = {main: "mStart", level: "lvStart", model: "mdStart", enroll: "enStart"};
+const STOP = {main: "mStop", level: "lvStop", model: "mdStop", enroll: "enStop"};
+const NAMES = {main: "تشغيل المشروع", level: "اختبار المايك", model: "اختبار الموديل", enroll: "تسجيل البصمة"};
+
+function startTask(name, opts) {
+  return api("/api/start", {task: name, opts: opts || {}}).then(r => { if (!r.ok) toast(r.error || "تعذّر التشغيل"); else if (name === "level") refreshMic(); return !!r.ok; });
+}
+function updateButtons() {
+  const a = S.active;
+  Object.keys(START).forEach(n => { $(START[n]).disabled = !!a; $(STOP[n]).disabled = a !== n; });
+  $("enRestart").disabled = a !== "enroll";
+  $("mDevStart").disabled = !!a;
+  const b = $("activeBadge");
+  b.textContent = a ? "شغّال: " + NAMES[a] : "مفيش مهمة شغّالة";
+  b.className = "badge" + (a ? " run" : "");
+  document.querySelectorAll("#tabs button").forEach(x => x.classList.toggle("run", x.dataset.tab === (a === "model" ? "tools" : a)));  // نقطة بجانب تبويب المهمة الشغّالة
+}
+$("mStart").onclick = () => startTask("main", {mode: "wake", dry: false, cwd: $("mCwd").value});  // الوضع الكامل: بيستنى «ساوند»
+$("mDevStart").onclick = () => startTask("main", {  // أدوات المطور: الطريقة المختارة (wake / enter / text) + --dry
+  mode: document.querySelector("input[name=mode]:checked").value, dry: $("mDry").checked, cwd: $("mCwd").value
+}).then(ok => { if (ok) document.querySelector('#tabs button[data-tab="main"]').click(); });
+$("lvStart").onclick = () => { resetLevelView(); startTask("level", {auto_vol: $("lvAuto").checked, start_pct: $("lvReset").checked ? (+$("lvPct").value || 40) : null}); };
+$("mdStart").onclick = () => startTask("model");
+function saveDetect() {
+  return api("/api/detect", {action: "set", wake: +$("dtWake").value, command: +$("dtCmd").value,
+                              wake_retry: +$("dtWakeRetry").value, command_retry: +$("dtCmdRetry").value}).then(r => {
+    if (r.ok) showDetect(r);
+    showMsg($("dtMsg"), r.ok ? {ok: true, msg: "✅ اتحفظ: تساهل «ساوند» " + r.wake + " والأوامر والأوضاع " + r.command + "، والمحاولة التانية " + r.wake_retry + " و" + r.command_retry + " (من الاستماع الجاي)"} : r);
+  });
+}
+function showDetect(r) { $("dtWake").value = r.wake; $("dtCmd").value = r.command; $("dtWakeRetry").value = r.wake_retry; $("dtCmdRetry").value = r.command_retry; }
+$("dtWake").onchange = $("dtCmd").onchange = $("dtWakeRetry").onchange = $("dtCmdRetry").onchange = saveDetect;
+$("dtReset").onclick = () => api("/api/detect", {action: "reset"}).then(r => {
+  if (r.ok) showDetect(r);
+  showMsg($("dtMsg"), r.ok ? {ok: true, msg: "✅ رجعت للافتراضي: «ساوند» " + r.wake + " والأوامر والأوضاع " + r.command + "، والمحاولة التانية " + r.wake_retry + " و" + r.command_retry} : r);
+});
+api("/api/detect", {}).then(r => { if (r.ok) showDetect(r); });
+function saveTiming() {
+  return api("/api/timing", {action: "set", pause: +$("tmPause").value, grace: +$("tmGrace").value}).then(r => {
+    if (r.ok) { $("tmPause").value = r.pause; $("tmGrace").value = r.grace; }
+    showMsg($("tmMsg"), r.ok ? {ok: true, msg: "✅ اتحفظ: صمت " + r.pause + " ث ينهي جملتك، ومهلة الإلغاء والتكملة " + r.grace + " ث (من الأمر الجاي)"} : r);
+  });
+}
+$("tmPause").onchange = $("tmGrace").onchange = saveTiming;
+$("tmReset").onclick = () => api("/api/timing", {action: "reset"}).then(r => {
+  if (r.ok) { $("tmPause").value = r.pause; $("tmGrace").value = r.grace; }
+  showMsg($("tmMsg"), r.ok ? {ok: true, msg: "✅ رجعت للافتراضي: صمت " + r.pause + " ث، ومهلة إلغاء " + r.grace + " ث"} : r);
+});
+api("/api/timing", {}).then(r => { if (r.ok) { $("tmPause").value = r.pause; $("tmGrace").value = r.grace; } });
+function enrollOpts() { return {modes_only: document.querySelector('input[name="enScope"]:checked').value === "modes"}; }
+function saveEnrollCounts() {
+  return api("/api/enroll_settings", {action: "set", wake: +$("enNWake").value, commands: +$("enNCmd").value}).then(r => {
+    if (r.ok) { $("enNWake").value = r.wake; $("enNCmd").value = r.commands; }
+    showMsg($("enNMsg"), r.ok ? {ok: true, msg: "✅ اتحفظ: " + r.wake + " مرات لـ«ساوند» و«إلغاء»، " + r.commands + " لكل كلمة أمر"} : r);
+    return r;
+  });
+}
+$("enNWake").onchange = $("enNCmd").onchange = saveEnrollCounts;
+api("/api/enroll_settings", {}).then(r => { if (r.ok) { $("enNWake").value = r.wake; $("enNCmd").value = r.commands; } });
+$("enStart").onclick = () => saveEnrollCounts().then(() => startTask("enroll", enrollOpts()));
+$("enRestart").onclick = () => saveEnrollCounts().then(() =>
+  api("/api/restart", {task: "enroll", opts: enrollOpts()}).then(r => { if (!r.ok) toast(r.error || "تعذّرت الإعادة"); }));
+Object.values(STOP).forEach(id => { $(id).onclick = () => api("/api/stop").then(r => { if (!r.ok) toast(r.error || ""); }); });
+$("btnQuit").onclick = () => { if (confirm("يوقف المهمة الشغّالة ويقفل الواجهة؟")) api("/api/shutdown").then(() => { document.body.textContent = "تم إغلاق الواجهة. تقدر تقفل التبويب."; }); };
+
+/* ───────── السجل ───────── */
+function appendLog(s, k) {
+  const box = $("log"), near = box.scrollHeight - box.scrollTop - box.clientHeight < 60;
+  box.appendChild(el("div", k || "", s));
+  while (box.childNodes.length > 600) box.removeChild(box.firstChild);
+  if (near) box.scrollTop = box.scrollHeight;
+}
+$("logClear").onclick = e => { e.preventDefault(); e.stopPropagation(); clear($("log")); };
+
+/* ───────── اختبار المايك ───────── */
+const LV_STATUS = {LOW: ["warn", "منخفض"], OK: ["ok", "ممتاز"], HIGH: ["warn", "عالٍ"], CLIPPING: ["bad", "قص (Clipping)"]};
+const LV_PHASE = {loading: "جاري فتح المايك...", silent: "اصمت ٤ ثوانٍ لقياس ضوضاء الغرفة...",
+  speak: "تكلم الآن بصوتك المعتاد (مثلاً عُدّ من 1 إلى 5)", done: "انتهى القياس"};
+function resetLevelView() {
+  $("lvReport").classList.add("hidden"); $("lvFill").style.width = "0"; $("lvHeld").style.left = "0";
+  $("lvPeak").textContent = $("lvHeldN").textContent = "0.00"; setChip($("lvStatus"), "", "—");
+  $("lvElapsed").style.width = "0"; drawHist([]);
+}
+const css = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+function drawHist(hist) {
+  const cv = $("lvCanvas"), c = cv.getContext("2d"), w = cv.width, h = cv.height, n = 60, bw = w / n;
+  c.clearRect(0, 0, w, h);
+  [[0.2, css("--warn")], [0.9, css("--bad")]].forEach(([v, col]) => {
+    c.strokeStyle = col; c.setLineDash([5, 5]); c.beginPath(); c.moveTo(0, h - v * h); c.lineTo(w, h - v * h); c.stroke();
+  });
+  c.setLineDash([]);
+  hist.forEach((v, i) => {
+    const x = (n - hist.length + i) * bw, bh = Math.max(2, Math.min(1, v) * h);
+    c.fillStyle = v > 0.9 ? css("--bad") : v >= 0.2 ? css("--ok") : css("--blue");
+    c.fillRect(x + 1, h - bh, bw - 2, bh);
+  });
+}
+function renderLevel(vm) {
+  if (vm.phase !== "done") $("lvReport").classList.add("hidden");  // فحص جديد (خصوصاً بالصوت): نخفي تقرير الفحص السابق
+  $("lvPhase").textContent = LV_PHASE[vm.phase] || "";
+  const peak = Math.min(1, vm.peak || 0), held = Math.min(1, vm.held || 0);
+  const f = $("lvFill"); f.style.width = (peak * 100) + "%";
+  f.style.background = vm.status === "CLIPPING" ? "var(--bad)" : peak > 0.9 ? "var(--warn)" : peak >= 0.2 ? "var(--ok)" : "var(--blue)";
+  $("lvHeld").style.left = "calc(" + (held * 100) + "% - 2px)";
+  $("lvPeak").textContent = (vm.peak || 0).toFixed(2); $("lvHeldN").textContent = (vm.held || 0).toFixed(2);
+  const st = LV_STATUS[vm.status]; if (st) setChip($("lvStatus"), st[0], st[1]);
+  drawHist(vm.history || []);
+  $("lvElapsed").style.width = vm.phase === "done" ? "100%" : Math.min(100, ((vm.n + 2) * 0.25) / vm.seconds * 100) + "%";
+  $("lvMic").textContent = vm.mic ? "🎤 " + vm.mic : "";
+  const rep = vm.report, box = $("lvReport");
+  if (vm.phase === "done" && rep) {
+    box.classList.remove("hidden");
+    $("rFloor").textContent = rep.floor === null ? "—" : rep.floor.toFixed(2);
+    $("rTop").textContent = rep.top === null ? "—" : rep.top.toFixed(2);
+    $("rVol").textContent = rep.vol === null ? "—" : rep.vol + "%";
+    const v = vm.verdict; $("rVerdict").textContent = v ? v.text : "";
+    $("rVerdict").style.color = v ? ({good: "var(--ok)", low: "var(--warn)", clipped: "var(--bad)", noisy: "var(--bad)", nosignal: "var(--warn)", muted: "var(--bad)"}[v.kind]) : "";
+    const w = $("rWpctl");
+    if (vm.wpctl) { w.classList.remove("hidden"); setChip(w, vm.wpctl.ok ? "ok" : "bad", vm.wpctl.msg.replace(/^(?:✅|❌|⚠️|🔧)\s*/u, "")); if (vm.wpctl.ok) refreshMic(); }
+    else if (!vm.running && vm.exit !== null) w.classList.add("hidden");
+  }
+}
+function showMic(r) {
+  $("micNow").textContent = r.ok && r.percent !== undefined ? r.percent + "%" + (r.muted ? " (مكتوم 🔇)" : "") : "—";
+  if (r.msg) $("micMsg").textContent = r.msg;
+}
+/* ───────── شرح الأمر بصوت رجل (زرار تشغيل/إيقاف) ───────── */
+function showSpk(r) {
+  if (r.enabled !== undefined) $("spkBtn").setAttribute("aria-checked", r.enabled ? "true" : "false");
+  if (r.msg) toast(r.msg, r.ok !== false);
+}
+$("spkBtn").onclick = () => api("/api/speech", {action: "toggle"}).then(showSpk);
+api("/api/speech", {action: "get"}).then(r => { if (r.msg) r.msg = ""; showSpk(r); });
+
+/* ───────── المساعد التلقائي (systemctl --user stop/start sound-os) ───────── */
+function showSvc(r, quiet) {
+  if (r.label) setChip($("svcChip"), r.cls || "", r.label);
+  if (r.msg && (!quiet || r.ok === false)) toast(r.msg, r.ok !== false && r.installed !== false);
+  $("svcStop").disabled = r.installed === false || r.state === "inactive";
+  $("svcStart").disabled = r.installed === false || r.state === "active";
+}
+function svc(action, quiet) { return api("/api/service", {action}).then(r => { showSvc(r, quiet); return r; }); }
+$("svcStop").onclick = () => svc("stop");
+$("svcStart").onclick = () => svc("start");
+svc("status", true); setInterval(() => svc("status", true), 8000);
+
+/* ───────── أوضاع حساسية المايك ───────── */
+function renderModes(r) {
+  const box = $("modesList"); box.textContent = "";
+  if (!r.modes || !r.modes.length) { box.appendChild(el("div", "empty", "مفيش أوضاع: أضف أول وضع من تحت.")); }
+  (r.modes || []).forEach(m => {
+    const row = el("div", "mode");
+    row.appendChild(el("span", "nm", m.name));
+    row.appendChild(el("span", "chip", m.volume + "%"));
+    row.appendChild(el("span", "chip " + (m.enrolled ? "ok" : "warn"), m.enrolled ? "نطق مسجّل" : "نطق غير مسجّل"));
+    const apply = el("button", "small", "تطبيق"); apply.onclick = () => modes("apply", {name: m.name});
+    const del = el("button", "small danger", "حذف"); del.onclick = () => modes("delete", {name: m.name});
+    row.append(apply, del); box.appendChild(row);
+  });
+  if (r.msg) toast(r.msg, r.ok !== false);
+}
+function modes(action, extra) { return api("/api/modes", Object.assign({action}, extra || {})).then(r => { renderModes(r); if (action === "apply" && r.ok) refreshMic(); return r; }); }
+$("modeAdd").onclick = () => modes("add", {name: $("modeName").value, volume: +$("modeVol").value}).then(r => { if (r.ok) $("modeName").value = ""; });
+modes("list");
+
+function refreshMic() { api("/api/wpctl", {action: "get"}).then(showMic); }
+$("micRefresh").onclick = refreshMic;
+$("micSet").onclick = () => api("/api/wpctl", {action: "set", percent: +$("lvPct").value || 40}).then(showMic);
+$("micUnmute").onclick = () => api("/api/wpctl", {action: "unmute"}).then(r => { $("micMsg").textContent = r.msg || ""; refreshMic(); });
+
+/* ───────── اختبار الموديل ───────── */
+const MD_IDX = {loading: 0, loaded: 1, recording: 1, processing: 2, transcribing: 3, done: 4, error: -1};
+function renderModel(vm) {
+  const idx = MD_IDX[vm.phase];
+  [...$("mdSteps").children].forEach((li, i) => { li.className = i < idx ? "done" : i === idx ? "now" : ""; });
+  $("mdModel").textContent = (vm.model ? "🧠 الموديل: " + vm.model : "") + (vm.mic ? "   🎤 " + vm.mic : "");
+  $("mdRecBox").classList.toggle("hidden", vm.phase !== "recording");
+  const done = vm.text !== null && vm.text !== undefined;
+  $("mdText").textContent = done ? (vm.text || "لم يُفهم كلام: حاول تتكلم بصوت أوضح وأقرب") : (vm.phase === "error" ? "حصل خطأ: شوف السجل تحت" : "—");
+  $("mdCopy").disabled = !(done && vm.text);
+  const chips = $("mdChips"); clear(chips);
+  [["أعلى مستوى", vm.peak, ""], ["مقصوص", vm.clipped, "%"], ["مدة الصوت", vm.duration, " ث"], ["نسبة الكلام", vm.ratio, ""]]
+    .forEach(([k, v, u]) => { if (v !== null && v !== undefined) chips.appendChild(el("span", "chip", k + ": " + v + u)); });
+  $("mdMsgs").textContent = (vm.msgs || []).join("  |  ");
+}
+$("mdCopy").onclick = () => navigator.clipboard.writeText($("mdText").textContent).then(() => toast("تم نسخ النص"));
+setInterval(() => {  // عدّاد التسجيل (8 ثواني) بيتحرك محلياً بين تحديثات الخادم
+  const vm = S.model; if (!vm || vm.phase !== "recording" || !vm.rec_started) return;
+  const el_ = (Date.now() - vm.rec_started) / 1000, left = Math.max(0, Math.ceil(vm.rec_seconds - el_));
+  $("mdRec").style.width = Math.min(100, el_ / vm.rec_seconds * 100) + "%";
+  $("mdRecLbl").textContent = "🎙️ تكلم الآن... باقي " + left + " ث";
+}, 100);
+
+/* ───────── تسجيل البصمة ───────── */
+const EN_GROUP = {wake: "كلمة التنبيه", cancel: "كلمة الإلغاء", cmd: "كلمات الأوامر", other: "كلمات أخرى للمقارنة فقط"};
+function renderEnroll(vm) {
+  $("enGroup").textContent = vm.started ? "المرحلة: " + EN_GROUP[vm.group] + (vm.wake_word && vm.group === "wake" ? " «" + vm.wake_word + "»" : "") : (vm.running ? "⏳ جاري التحضير..." : "انتهى");
+  const p = $("enPrompt"); p.textContent = vm.saved ? "✅ تم حفظ البصمة" : (vm.prompt || "—");
+  p.className = "big" + (vm.running && vm.prompt && !vm.saved ? " pulse" : "");
+  $("enK").textContent = vm.k + "/" + vm.count; $("enDone").textContent = vm.done + "/" + vm.total;
+  $("enBar").style.width = Math.min(100, vm.done / Math.max(1, vm.total) * 100) + "%";
+  $("enWarn").textContent = (vm.warnings || []).join("  |  ");
+  const s = $("enSaved");
+  s.classList.toggle("hidden", !vm.saved); s.textContent = vm.saved ? "📂 " + vm.saved : "";
+}
+
+/* ───────── تشغيل المشروع ───────── */
+function execClass(l) { return /^(✅|🚀)/.test(l) ? "ok" : /^(❌|⛔)/.test(l) ? "bad" : /^(▶️|ℹ️)/.test(l) ? "info" : ""; }
+function buildReq(r, big) {
+  const box = el("div", "req");
+  box.appendChild(el("div", "heard", r.heard ? "🗣️ " + r.heard : "⌨️ (أمر مكتوب)"));
+  if (r.bash.length) { const pre = el("pre", "code", r.bash.join("\n")); box.appendChild(pre); }
+  if (r.validation) {
+    const row = el("div", "row");
+    const c = el("span", "chip " + (r.validation === "APPROVED" ? "ok" : "bad"), r.validation === "APPROVED" ? "مقبول من الـvalidator" : "مرفوض من الـvalidator");
+    row.appendChild(c); if (r.reason) row.appendChild(el("span", "hint ar", r.reason)); box.appendChild(row);
+  }
+  if (r.exec.length) { const ex = el("div", "exec"); r.exec.forEach(l => ex.appendChild(el("div", execClass(l), l))); box.appendChild(ex); }
+  return box;
+}
+function renderMain(vm) {
+  $("mDot").className = "dot " + vm.status; $("mStatus").textContent = vm.status_text;
+  $("mInfo").textContent = (vm.info || []).join("   ");
+  const row = $("mInputRow"), waiting = vm.running && !!vm.awaiting;
+  row.classList.toggle("hidden", !waiting); $("mInput").placeholder = vm.awaiting || "";
+  $("mTalk").classList.toggle("hidden", !(waiting && vm.mode === "enter"));
+  const cur = $("mCur"); clear(cur);
+  const c = vm.current; if (c.heard || c.bash.length || c.exec.length) cur.appendChild(buildReq(c)); else cur.textContent = "لسه مفيش طلب.";
+  const h = $("mHist"); clear(h);
+  if (vm.history.length) vm.history.forEach(r => h.appendChild(buildReq(r))); else h.textContent = "—";
+  const dlg = $("dlg");
+  if (vm.confirm) {
+    $("dlgLines").textContent = vm.confirm.lines.join("\n"); $("dlgCwd").textContent = vm.confirm.cwd ? "في المجلد: " + vm.confirm.cwd : "";
+    if (!dlg.open) dlg.showModal();
+  } else if (dlg.open) dlg.close();
+}
+function sendInput(text) { api("/api/stdin", {text}).then(r => { if (!r.ok) toast(r.error || ""); }); }
+$("mSend").onclick = () => { const v = $("mInput").value; $("mInput").value = ""; sendInput(v); };
+$("mInput").addEventListener("keydown", e => { if (e.key === "Enter") $("mSend").click(); });
+$("mTalk").onclick = () => sendInput("");
+$("dlgYes").onclick = () => sendInput("y");
+$("dlgNo").onclick = () => sendInput("n");
+$("dlg").addEventListener("cancel", e => { e.preventDefault(); sendInput("n"); });
+
+/* ───────── أدوات ───────── */
+function busy(btn, p) { const t = btn.textContent; btn.disabled = true; btn.textContent = "⏳ ..."; return p.finally(() => { btn.disabled = false; btn.textContent = t; }); }
+function showMsg(node, r) { node.textContent = r.msg || ""; node.style.color = r.ok ? "var(--ok)" : "var(--bad)"; }
+$("tCheck").onclick = () => busy($("tCheck"), api("/api/tool", {name: "check"}).then(r => showMsg($("tOllama"), r)));
+$("tWarm").onclick = () => busy($("tWarm"), api("/api/tool", {name: "warm"}).then(r => showMsg($("tOllama"), r)));
+function showBash(node, r) {
+  clear(node);
+  if (!r.ok) { node.appendChild(el("div", "hint ar", r.msg || "فشل")); return; }
+  node.appendChild(el("pre", "code", r.bash));
+  const row = el("div", "row");
+  row.appendChild(el("span", "chip " + (r.valid ? "ok" : "bad"), r.valid ? "APPROVED" : "REJECTED"));
+  if (r.reason) row.appendChild(el("span", "hint ar", r.reason));
+  if (r.valid && r.commands.length > 1) row.appendChild(el("span", "chip info", r.commands.length + " أوامر بالترتيب"));
+  if (r.secs !== undefined) row.appendChild(el("span", "hint ar", "⏱️ " + r.secs + " ث"));
+  node.appendChild(row);
+}
+$("tGen").onclick = () => busy($("tGen"), api("/api/tool", {name: "generate", text: $("tGenIn").value}).then(r => showBash($("tGenOut"), r)));
+$("tVal").onclick = () => busy($("tVal"), api("/api/tool", {name: "validate", text: $("tValIn").value}).then(r => showBash($("tValOut"), r)));
+$("tGenIn").addEventListener("keydown", e => { if (e.key === "Enter") $("tGen").click(); });
+$("tValIn").addEventListener("keydown", e => { if (e.key === "Enter") $("tVal").click(); });
+
+/* ───────── الأحداث من الخادم ───────── */
+const RENDER = {main: renderMain, level: renderLevel, model: renderModel, enroll: renderEnroll};
+/* خانة «الحالي» في مستوى إدخال المايك: كانت بتتحدّث بس لما الفحص يطبع سطر «🔧 ضبطت»، فلو الفحص بدأ من نسبة (مثلاً 40%) أو خلّص من غير تعديل
+   كانت بتفضل على الرقم القديم (مثلاً 20) رغم إن مستوى المايك الحقيقي اتغيّر. دلوقتي بتتحدّث كل ثانيتين طول ما الفحص (أو المشروع، لأن «حساسية»
+   بالصوت بتضبط المايك من جواه) شغّال، ومرة أخيرة لما يخلص. */
+const micWatch = new Set();
+let micTimer = null;
+function trackMic(name, vm) {
+  if (name !== "level" && name !== "main") return;
+  if (vm.running) micWatch.add(name); else micWatch.delete(name);
+  if (micWatch.size && !micTimer) { refreshMic(); micTimer = setInterval(refreshMic, 2000); }
+  else if (!micWatch.size && micTimer) { clearInterval(micTimer); micTimer = null; refreshMic(); }
+}
+function setVm(name, vm) { S[name] = vm; RENDER[name](vm); trackMic(name, vm); if (vm.embedded) return;  /* فحص «حساسية» صوتي داخل main: يتعرض بس، ولا يغيّر المهمة الشغّالة ولا ديف */ if (name === "main") botFromVm(vm); else botFromOtherTask(name, vm); if (vm.running) S.active = name; else if (S.active === name) S.active = null; updateButtons(); }
+function handle(m) {
+  if (m.t === "hello") {
+    $("proj").textContent = m.project; clear($("log")); m.log.forEach(l => appendLog(l.s, l.k));
+    Object.keys(m.vms).forEach(n => setVm(n, m.vms[n])); refreshMic();
+    if (m.robot && BOT.running) botEvent({m: m.robot.m, text: m.robot.text, sub: m.robot.sub});
+  } else if (m.t === "vm") setVm(m.task, m.vm);
+  else if (m.t === "log") appendLog(m.s, m.k);
+  else if (m.t === "active") { S.active = m.task; updateButtons(); }
+  else if (m.t === "mic") showMic({ok: true, percent: m.percent, muted: m.muted});  // كلمة up/down ← خانة «الحالي» تتغيّر فوراً
+  else if (m.t === "robot") botEvent({m: m.m, text: m.text, sub: m.sub});
+  else if (m.t === "beep") botBeep(m.kind);
+  else if (m.t === "goto") { const b = document.querySelector('#tabs button[data-tab="' + m.tab + '"]'); if (b) b.click(); }  // كلمة صوتية (ساوند/حساسية/تسجيل) ← افتح تبويبها
+}
+/* ───────── الروبوت «ديف»: الحالة والكلام بييجوا من main.py (robot_signal.py) ───────── */
+const BOT = {mood: "sleep", running: null, other: null, holdUntil: 0, pending: null, timer: null, typer: null, cur: null, quip: null};
+const BOT_TEXT = {
+  sleep: "نايم... شغّل المشروع وأنا أصحى", loading: "بحمّل النماذج... ثواني", waiting: "مستنيك.. قول «ساوند»", wake: "سمعتك!",
+  listening: "اتفضل، بسمعك...", grace: "لو غلطت قول «إلغاء»", thinking: "بفكّر...", working: "بشتغل على الموضوع...",
+  ask: "محتاج تأكيدك", happy: "تمام!", sad: "الأمر غير مسموح", oops: "حصلت مشكلة", confused: "ما فهمتش", cancel: "تمام، ألغيت"
+};
+const BOT_QUIPS = {
+  sleep: ["zzz... شغّل المشروع وأنا أصحى", "لسه نايم.. دوس «تشغيل المشروع» 😴"],
+  loading: ["ثواني.. بسخّن النماذج", "قربت أخلّص تحميل"],
+  waiting: ["أنا سامعك. قول «ساوند» وبعدها أمرك", "جاهز في أي وقت!"],
+  listening: ["اتكلم، أنا معاك", "كمّل كلامك.."],
+  happy: ["الحمد لله، نفّذنا 🎉", "قول أمر تاني!"],
+  sad: ["الأوامر المسموحة في validator.py بس", "جرّب أمر تاني من المسموح"],
+  _: ["أنا ديف! 🤖", "قول «ساوند» وأنا في خدمتك"]
+};
+const BOT_HOLD = {happy: 1, sad: 1, oops: 1, confused: 1, cancel: 1};  // الحالات اللي بتفضل ظاهرة شوية قبل ما «مستنيك» ترجع
+function botType(text, talk) {
+  clearInterval(BOT.typer);
+  const el = $("botText"), bot = $("bot");
+  const reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (reduce || text.length < 4) { el.textContent = text; bot.classList.remove("talking"); return; }
+  let i = 0; el.textContent = ""; bot.classList.toggle("talking", !!talk);
+  BOT.typer = setInterval(() => {
+    i += 2; el.textContent = text.slice(0, i);
+    if (i >= text.length) { clearInterval(BOT.typer); bot.classList.remove("talking"); }
+  }, 26);
+}
+function botShow(e) {
+  const m = e.m, text = e.text || BOT_TEXT[m] || "";
+  BOT.mood = m; BOT.cur = e; BOT.quip = null;
+  $("bot").dataset.mood = m;
+  $("botSub").textContent = e.sub || "";
+  botType(text, m !== "sleep" && m !== "waiting");
+  BOT.holdUntil = BOT_HOLD[m] ? Date.now() + Math.min(7000, 2800 + text.length * 45) : 0;
+}
+function botEvent(e) {
+  if (!e || !BOT_TEXT[e.m]) return;
+  clearTimeout(BOT.timer);
+  const wait = BOT.holdUntil - Date.now();
+  if (e.m === "waiting" && wait > 0) {  // «مستنيك» ما تمسحش فرحة/زعل النتيجة قبل ما تتقرا
+    BOT.pending = e;
+    BOT.timer = setTimeout(() => { const p = BOT.pending; BOT.pending = null; if (p) botShow(p); }, wait);
+    return;
+  }
+  BOT.pending = null;
+  botShow(e);
+}
+function botFromVm(vm) {  // بداية/نهاية «تشغيل المشروع»
+  if (!vm.running) { if (BOT.running !== false) { BOT.running = false; botEvent({m: "sleep"}); } return; }
+  if (BOT.running !== true) { BOT.running = true; botEvent({m: "loading"}); }
+}
+const BOT_TASK_TEXT = {level: "بفحص المايك...", model: "بجرّب الموديل...", enroll: "بسجّل صوتك..."};
+function botFromOtherTask(name, vm) {  // اختبار المايك/الموديل/التسجيل من تبويباتها
+  if (vm.running) {
+    if (BOT.other !== name) { BOT.other = name; botEvent({m: "working", text: BOT_TASK_TEXT[name] || "بشتغل..."}); }
+  } else if (BOT.other === name) {
+    BOT.other = null;
+    if (vm.exit === 0) botEvent({m: "happy", text: "خلّصت!"});
+    else if (vm.exit !== null && vm.exit !== undefined) botEvent({m: "oops", text: "حصل خطأ، بص على السجل"});
+    else botEvent({m: "sleep"});
+  }
+}
+$("botStage").onclick = () => {  // تفاعل: كلمة سريعة حسب حالته، ثم يرجع لكلامه الأصلي
+  const list = BOT_QUIPS[BOT.mood] || BOT_QUIPS._, q = list[Math.floor(Math.random() * list.length)];
+  const bot = $("bot"); bot.classList.remove("poke"); void bot.offsetWidth; bot.classList.add("poke");
+  const mine = BOT.quip = {}; botType(q, true);
+  setTimeout(() => { if (BOT.quip === mine && BOT.cur) { BOT.quip = null; botType(BOT.cur.text || BOT_TEXT[BOT.cur.m] || "", false); } }, 3200);
+};
+const BEEP_ASC = new Set(["start", "ok", "ready", "up", "mode"]);  // الباقي (cancel/off/down وتحذيرات high/low) كهرماني
+let beepTimer = null;
+function botBeep(kind) {  // ديف بيصفّر: يتحرك مع الصفارة اللي بتتسمع (من أي مهمة)
+  const bot = $("bot");
+  bot.classList.remove("beeping", "asc", "desc"); void bot.offsetWidth;
+  bot.classList.add("beeping", BEEP_ASC.has(kind) ? "asc" : "desc");
+  clearTimeout(beepTimer);
+  beepTimer = setTimeout(() => bot.classList.remove("beeping", "asc", "desc"), kind === "ready" ? 900 : 650);
+}
+function botSetMini(mini) {
+  $("bot").classList.toggle("mini", mini); $("botMini").textContent = mini ? "+" : "–";
+  try { localStorage.setItem("botMini", mini ? "1" : "0"); } catch (e) { /* التخزين مش متاح: عادي */ }
+}
+$("botMini").onclick = () => botSetMini(!$("bot").classList.contains("mini"));
+try { botSetMini(localStorage.getItem("botMini") === "1"); } catch (e) { botSetMini(false); }
+botShow({m: "sleep"});
+
+const es = new EventSource("/events?t=" + encodeURIComponent(TOKEN));
+es.onmessage = e => handle(JSON.parse(e.data));
+es.onerror = () => { $("activeBadge").textContent = "⚠️ انقطع الاتصال بـ gui.py"; };
+drawHist([]); updateButtons();
+</script>
+</body>
+</html>
