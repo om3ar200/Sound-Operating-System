@@ -28,6 +28,9 @@ import robot_signal
 import speak
 from terminal import Terminal
 from validator import MAX_COMMANDS, split_commands, validate_bash
+from ai_command import is_code_request, generate_project
+from validator import validate_project_payload
+from terminal import execute_project_write
 
 VERSION = "v39 (المحاولة التانية لكل الكلمات: ساوند والإلغاء والأوامر والأوضاع + فلاتر ضد التفعيل بالغلط)"
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -62,7 +65,28 @@ def read_mic_index():
             pass
     return None
 
-
+if is_code_request(user_text):
+        data = generate_project(user_text)
+        if not data:
+            print("❌ تعذر توليد المشروع")
+            robot_signal.send("oops", "تعذر توليد الكود")
+            speak_result("تعذر توليد الكود، حاول مرة أخرى")
+            return
+        ok, msg = validate_project_payload(data)
+        if not ok:
+            print(f"🚫 مرفوض أمنياً: {msg}")
+            robot_signal.send("oops", msg)
+            speak_result("تم رفض المشروع لأسباب أمنية")
+            return
+        if DRY_RUN:
+            print(f"[DRY] سيتم إنشاء المشروع: {data['project_name']} ({len(data['files'])} ملفات)")
+            return
+        code, project_path = execute_project_write(data)
+        print(f"✅ تم إنشاء المشروع في: {project_path}")
+        robot_signal.send("happy", f"تم إنشاء {data['project_name']}")
+        speak_result("تم إنشاء المشروع بنجاح")
+        return
+    
 def process(user_text: str) -> None:
     """نص المستخدم ← أمر Bash ← تحقق ← تنفيذ عبر Terminal (إلا في وضع --dry)."""
     robot_signal.send("thinking", "بحوّل كلامك لأمر...", user_text)  # الروبوت في الواجهة (لا يطبع شيئاً خارجها)
