@@ -1384,3 +1384,47 @@ def warm_up() -> None:
     generate_bash("افتح فايرفوكس", use_context=False)
     reset_context()
     print(f"✅ الموديل جاهز ({time.time() - started:.1f} ث)")
+
+CODE_SYSTEM_PROMPT = """أنت مبرمج محترف ومطور مواقع ويب.
+مهمتك تحويل طلب المستخدم إلى مشروع برمجي متكامل.
+أرجع الرد بصيغة JSON صالحة فقط بدون أي كلام إضافي أو علامات ```، بهذا الشكل بالضبط:
+{
+  "type": "write_project",
+  "project_name": "اسم_المشروع_بالانجليزية_بدون_مسافات",
+  "files": [
+    {"path": "index.html", "content": "كود الملف كاملاً هنا"},
+    {"path": "style.css", "content": "كود التنسيق كاملاً هنا"}
+  ],
+  "open_file": "index.html"
+}
+ملاحظات:
+- إذا كان الطلب موقع ويب، أنشئ ملفات html و css و js منظمة واجعل التصميم حديثاً ومتجاوباً، وضع "open_file": "index.html".
+- إذا كان الطلب كوداً برمجياً (مثل بايثون)، أنشئ الملف المناسب واجعل "open_file": "".
+"""
+
+
+def is_code_request(text: str) -> bool:
+    t = (text or "").lower()
+    keywords = (
+        "اكتب كود", "اكتبلي كود", "كود بايثون", "موقع", "صفحة ويب",
+        "صفحة هبوط", "html", "css", "javascript", "python", "برمجة", "تطبيق ويب",
+    )
+    return any(k in t for k in keywords)
+
+
+def generate_project(user_text: str) -> dict | None:
+    messages = [
+        {"role": "system", "content": CODE_SYSTEM_PROMPT},
+        {"role": "user", "content": user_text},
+    ]
+    raw = _chat(messages).strip()
+    match = re.search(r"\{.*\}", raw, re.DOTALL)
+    if not match:
+        return None
+    try:
+        data = json.loads(match.group(0))
+        if data.get("type") == "write_project" and isinstance(data.get("files"), list):
+            return data
+    except json.JSONDecodeError:
+        return None
+    return None
