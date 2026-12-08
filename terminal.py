@@ -16,7 +16,7 @@ import os
 import re
 import shlex
 import subprocess
-
+from pathlib import Path
 import trash_bin
 from validator import split_commands
 
@@ -226,3 +226,21 @@ def Terminal(bash_script):
                 print(f"⛔ وقفت هنا، ومتنفّذش باقي الأوامر ({left})")
             return code
     return code
+
+def execute_project_write(data: dict) -> tuple[int, str]:
+    project_dir = (Path.home() / "SoundOS_Projects" / data["project_name"]).resolve()
+    project_dir.mkdir(parents=True, exist_ok=True)
+
+    for f in data["files"]:
+        target = (project_dir / f["path"]).resolve()
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(str(f.get("content", "")), encoding="utf-8")
+
+    open_file = data.get("open_file")
+    if open_file:
+        target_open = (project_dir / open_file).resolve()
+        if project_dir in target_open.parents and target_open.exists():
+            run_single(f'xdg-open "{target_open}"')
+
+    return 0, str(project_dir)
+    
